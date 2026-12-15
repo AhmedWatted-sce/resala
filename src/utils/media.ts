@@ -1,0 +1,57 @@
+export function downloadImageUrl(src: string, filename = 'رسالة_اليوم.jpg'): void {
+  const link = document.createElement('a');
+  link.href = src;
+  link.download = filename;
+  document.body.appendChild(link);
+  link.click();
+  document.body.removeChild(link);
+}
+
+export async function shareImageSource(
+  src: string,
+  title = 'رسالة اليوم',
+  text = 'حبيت أشاركك هذه الرسالة اللطيفة من تطبيق رسالة اليوم'
+): Promise<'shared' | 'downloaded' | 'cancelled'> {
+  try {
+    const response = await fetch(src);
+    const blob = await response.blob();
+    const ext = blob.type.includes('png') ? 'png' : 'jpg';
+    const file = new File([blob], `رسالة_اليوم.${ext}`, { type: blob.type || 'image/jpeg' });
+
+    if (navigator.canShare && navigator.canShare({ files: [file] })) {
+      await navigator.share({ title, text, files: [file] });
+      return 'shared';
+    }
+
+    if (navigator.share) {
+      await navigator.share({
+        title,
+        text,
+        url: window.location.href,
+      });
+      return 'shared';
+    }
+
+    downloadImageUrl(src, `رسالة_اليوم.${ext}`);
+    return 'downloaded';
+  } catch (err) {
+    if (err instanceof Error && err.name === 'AbortError') {
+      return 'cancelled';
+    }
+    downloadImageUrl(src);
+    return 'downloaded';
+  }
+}
+
+export async function copyShareLink(text: string): Promise<boolean> {
+  try {
+    await navigator.clipboard.writeText(text);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+export function buildWhatsAppHref(message: string): string {
+  return `https://wa.me/?text=${encodeURIComponent(message)}`;
+}
