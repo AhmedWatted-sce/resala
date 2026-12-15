@@ -11,6 +11,7 @@ import {
   X,
 } from 'lucide-react';
 import { QuoteItem } from '../types';
+import { resolveAssetPath } from '../utils/media';
 
 interface StoryViewerProps {
   title: string;
@@ -166,7 +167,7 @@ export const StoryViewer: React.FC<StoryViewerProps> = ({
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-2.5 min-w-0">
               <img
-                src="/images/icon.png"
+                src={resolveAssetPath('images/icon.png')}
                 alt="شعار"
                 className="w-8 h-8 rounded-full object-cover border border-[#D6C5AE]/60 shrink-0"
               />

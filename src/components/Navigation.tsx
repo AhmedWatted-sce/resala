@@ -9,6 +9,7 @@ import {
   PenTool,
 } from 'lucide-react';
 import { ActiveTab } from '../types';
+import { resolveAssetPath } from '../utils/media';
 
 interface NavigationProps {
   activeTab: ActiveTab;
@@ -52,7 +53,7 @@ export const Navigation: React.FC<NavigationProps> = ({
           {/* Brand Wordmark */}
           <div className="flex items-center gap-3 pb-5 border-b border-[#D6C5AE]/10">
             <img
-              src="/images/icon.png"
+              src={resolveAssetPath('images/icon.png')}
               alt="شعار رسالة اليوم"
               className="w-10 h-10 rounded-xl object-cover border border-[#D6C5AE]/30 bg-[#141418]"
             />
@@ -134,7 +135,7 @@ export const Navigation: React.FC<NavigationProps> = ({
       <header className="md:hidden fixed top-0 inset-x-0 h-12 bg-[#08080A]/90 backdrop-blur-md border-b border-[#D6C5AE]/12 px-4 flex items-center justify-between z-40">
         <div className="flex items-center gap-2 min-w-0">
           <img
-            src="/images/icon.png"
+            src={resolveAssetPath('images/icon.png')}
             alt="رسالة اليوم"
             className="w-7 h-7 rounded-lg object-cover border border-[#D6C5AE]/30 shrink-0"
           />

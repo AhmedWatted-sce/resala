@@ -17,7 +17,7 @@ import { useAppStorage } from './hooks/useAppStorage';
 import { useOnlineStatus } from './hooks/useOnlineStatus';
 import { usePWAInstall } from './hooks/usePWAInstall';
 import { ActiveTab, QuoteItem } from './types';
-import { downloadImageUrl } from './utils/media';
+import { downloadImageUrl, resolveAssetPath } from './utils/media';
 
 export function App() {
   const [activeTab, setActiveTab] = useState<ActiveTab>('today');
@@ -55,7 +55,7 @@ export function App() {
         if ('Notification' in window && Notification.permission === 'granted') {
           new Notification('رسالة اليوم', {
             body: 'رسالتك لليوم جاهزة.. افتح التطبيق لتقرأها الآن',
-            icon: '/images/icon.png',
+            icon: resolveAssetPath('images/icon.png'),
           });
         } else {
           showToast('رسالتك لليوم جاهزة');

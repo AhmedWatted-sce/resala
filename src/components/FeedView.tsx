@@ -22,6 +22,7 @@ import {
   QUOTES_DATA,
 } from '../data/quotes';
 import { FeedViewMode, QuoteCategory, QuoteItem, ReflectionNote } from '../types';
+import { resolveAssetPath } from '../utils/media';
 import { StoryViewer } from './StoryViewer';
 
 interface FeedViewProps {
@@ -86,7 +87,7 @@ export const FeedView: React.FC<FeedViewProps> = ({
         return {
           id: `story-${cat}`,
           label: cat,
-          coverSrc: items[0]?.src || '/images/1.jpg',
+          coverSrc: items[0]?.src || resolveAssetPath('images/1.jpg'),
           quotes: items,
           isDaily: false,
         };

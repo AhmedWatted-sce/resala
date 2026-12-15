@@ -4,6 +4,7 @@ import tailwindcss from '@tailwindcss/vite';
 import { VitePWA } from 'vite-plugin-pwa';
 
 export default defineConfig({
+  base: './',
   plugins: [
     react(),
     tailwindcss(),
@@ -11,7 +12,7 @@ export default defineConfig({
       registerType: 'autoUpdate',
       includeAssets: ['icon.svg', 'images/icon.png', 'images/template.jpg'],
       manifest: {
-        id: '/',
+        id: './',
         name: 'رسالة اليوم',
         short_name: 'رسالة',
         description: 'منصة عربية يومية للرسائل الإلهامية وتصميم البطاقات.',
@@ -20,23 +21,23 @@ export default defineConfig({
         display: 'standalone',
         dir: 'rtl',
         lang: 'ar',
-        start_url: '/',
-        scope: '/',
+        start_url: './',
+        scope: './',
         icons: [
           {
-            src: '/images/icon.png',
+            src: 'images/icon.png',
             sizes: '192x192',
             type: 'image/png',
             purpose: 'any',
           },
           {
-            src: '/images/icon.png',
+            src: 'images/icon.png',
             sizes: '512x512',
             type: 'image/png',
             purpose: 'any',
           },
           {
-            src: '/icon.svg',
+            src: 'icon.svg',
             sizes: 'any',
             type: 'image/svg+xml',
             purpose: 'maskable',

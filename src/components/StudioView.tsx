@@ -47,6 +47,7 @@ import {
   StudioDraft,
   StudioLayer,
 } from '../types';
+import { resolveAssetPath } from '../utils/media';
 
 const REVIEW_API_KEY = '3863ddcd-c4bc-4099-9148-d4344f98bdd2';
 
@@ -102,7 +103,7 @@ export const StudioView: React.FC<StudioViewProps> = ({
 }) => {
   const [ratio, setRatio] = useState<CanvasRatio>('9/16');
   const [backdropType, setBackdropType] = useState<'image' | 'gradient'>('image');
-  const [backdropValue, setBackdropValue] = useState<string>('/images/template.jpg');
+  const [backdropValue, setBackdropValue] = useState<string>(() => resolveAssetPath('images/template.jpg'));
   const [bgPosX, setBgPosX] = useState<number>(50);
   const [bgPosY, setBgPosY] = useState<number>(50);
   const [bgDim, setBgDim] = useState<number>(20);
@@ -832,7 +833,7 @@ export const StudioView: React.FC<StudioViewProps> = ({
           >
             {backdropType === 'image' && (
               <img
-                src={backdropValue}
+                src={resolveAssetPath(backdropValue)}
                 alt="خلفية التصميم"
                 draggable={false}
                 style={{
@@ -1666,7 +1667,7 @@ export const StudioView: React.FC<StudioViewProps> = ({
                 type="button"
                 onClick={() => {
                   setBackdropType('image');
-                  setBackdropValue('/images/template.jpg');
+                  setBackdropValue(resolveAssetPath('images/template.jpg'));
                   setBgPosX(50);
                   setBgPosY(50);
                   setBgModalOpen(false);
@@ -1674,7 +1675,7 @@ export const StudioView: React.FC<StudioViewProps> = ({
                 className="aspect-[9/16] rounded-xl overflow-hidden border border-[#D6C5AE]/30 hover:border-[#D6C5AE] cursor-pointer"
               >
                 <img
-                  src="/images/template.jpg"
+                  src={resolveAssetPath('images/template.jpg')}
                   alt="القالب الأساسي"
                   className="w-full h-full object-cover"
                 />

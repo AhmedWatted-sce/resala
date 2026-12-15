@@ -1,4 +1,5 @@
 import { QuoteCategory, QuoteItem, StudioBackdrop } from '../types';
+import { resolveAssetPath } from '../utils/media';
 
 export const CATEGORIES: ('الكل' | QuoteCategory)[] = [
   'الكل',
@@ -83,7 +84,7 @@ export const QUOTES_DATA: QuoteItem[] = Array.from({ length: 44 }, (_, idx) => {
   return {
     id: `quote-${num}`,
     index: idx,
-    src: `/images/${num}.jpg`,
+    src: resolveAssetPath(`images/${num}.jpg`),
     category,
     title,
   };

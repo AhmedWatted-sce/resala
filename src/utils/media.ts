@@ -1,6 +1,23 @@
+export function resolveAssetPath(
+  path: string,
+  baseUrl: string = (import.meta as { env?: { BASE_URL?: string } }).env?.BASE_URL ?? './'
+): string {
+  if (!path) return path;
+  if (/^(https?:|data:|blob:|mailto:|tel:|#)/i.test(path)) {
+    return path;
+  }
+
+  const cleanPath = path.replace(/^\.?\//, '');
+  if (!baseUrl || baseUrl === './' || baseUrl === '.') {
+    return `./${cleanPath}`;
+  }
+  const normalizedBase = baseUrl.endsWith('/') ? baseUrl : `${baseUrl}/`;
+  return `${normalizedBase}${cleanPath}`;
+}
+
 export function downloadImageUrl(src: string, filename = 'رسالة_اليوم.jpg'): void {
   const link = document.createElement('a');
-  link.href = src;
+  link.href = resolveAssetPath(src);
   link.download = filename;
   document.body.appendChild(link);
   link.click();
@@ -12,8 +29,9 @@ export async function shareImageSource(
   title = 'رسالة اليوم',
   text = 'حبيت أشاركك هذه الرسالة اللطيفة من تطبيق رسالة اليوم'
 ): Promise<'shared' | 'downloaded' | 'cancelled'> {
+  const resolvedSrc = resolveAssetPath(src);
   try {
-    const response = await fetch(src);
+    const response = await fetch(resolvedSrc);
     const blob = await response.blob();
     const ext = blob.type.includes('png') ? 'png' : 'jpg';
     const file = new File([blob], `رسالة_اليوم.${ext}`, { type: blob.type || 'image/jpeg' });
