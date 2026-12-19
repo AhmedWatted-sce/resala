@@ -1,5 +1,5 @@
 import React, { useMemo, useState } from 'react';
-import { BookOpenText, Check, Pencil, Trash2 } from 'lucide-react';
+import { BookOpen, Check, Pencil, Trash2 } from 'lucide-react';
 import { getTodayKey, QUOTES_DATA } from '../data/quotes';
 import { ReflectionNote } from '../types';
 
@@ -46,45 +46,43 @@ export const JournalView: React.FC<JournalViewProps> = ({
   }, [visitedDays]);
 
   return (
-    <section className="max-w-5xl w-full mx-auto pt-16 md:pt-8 px-4 md:px-8 pb-24 md:pb-12">
-      <div className="mb-6 pb-4 border-b border-white/[0.08]">
-        <h1 className="font-display text-2xl font-extrabold text-[#F5F2EC]">
-          دفتر التأملات اليومي
+    <section className="max-w-4xl w-full mx-auto mobile-page-padding md:pt-8 md:pb-12 px-4 md:px-10">
+      <div className="mb-8 pb-4 border-b border-[#1B1917]/[0.09]">
+        <h1 className="font-display text-3xl font-bold text-[#1B1917] leading-tight">
+          الخواطر
         </h1>
-        <p className="text-xs text-[#9C978E] mt-1">
-          سجل متابعتك اليومية والخواطر التي دونتها حول الرسائل الملهمة
+        <p className="text-xs text-[#665E53] mt-1">
+          سجل متابعتك اليومية والملاحظات التي دوّنتها
         </p>
       </div>
 
-      {/* Stats Strip (Unboxed clean grid with tabular-nums) */}
-      <div className="grid grid-cols-3 gap-4 mb-6">
-        <div className="bg-[#111114] border border-white/[0.08] rounded-2xl p-4">
-          <div className="text-xs text-[#9C978E] mb-1">أيام المتابعة</div>
-          <div className="font-display text-2xl font-extrabold text-[#D6C5AE] tabular-nums">
+      {/* Unboxed Clean Numeric Strip */}
+      <div className="grid grid-cols-3 gap-6 pb-7 mb-7 border-b border-[#1B1917]/[0.09]">
+        <div>
+          <div className="text-xs text-[#7C7469] mb-1">أيام المتابعة</div>
+          <div className="font-display text-4xl font-bold text-[#1B1917] tabular-nums">
             {streakCount}
           </div>
         </div>
-        <div className="bg-[#111114] border border-white/[0.08] rounded-2xl p-4">
-          <div className="text-xs text-[#9C978E] mb-1">رسائل مفضلة</div>
-          <div className="font-display text-2xl font-extrabold text-[#F5F2EC] tabular-nums">
+        <div>
+          <div className="text-xs text-[#7C7469] mb-1">محفوظة</div>
+          <div className="font-display text-4xl font-bold text-[#1B1917] tabular-nums">
             {likedCount}
           </div>
         </div>
-        <div className="bg-[#111114] border border-white/[0.08] rounded-2xl p-4">
-          <div className="text-xs text-[#9C978E] mb-1">خواطر وتصاميم</div>
-          <div className="font-display text-2xl font-extrabold text-[#F5F2EC] tabular-nums">
+        <div>
+          <div className="text-xs text-[#7C7469] mb-1">خواطر وتصاميم</div>
+          <div className="font-display text-4xl font-bold text-[#9A7B4F] tabular-nums">
             {notesList.length + creationsCount}
           </div>
         </div>
       </div>
 
       {/* 14-day Reading Consistency Strip */}
-      <div className="bg-[#111114] border border-white/[0.08] rounded-2xl p-5 mb-8">
+      <div className="pb-7 mb-8 border-b border-[#1B1917]/[0.09]">
         <div className="flex items-center justify-between mb-4">
-          <h2 className="font-display text-sm font-bold text-[#F5F2EC]">
-            سجل الانتظام خلال آخر ١٤ يوماً
-          </h2>
-          <span className="text-xs text-[#9C978E] tabular-nums">
+          <h2 className="text-xs font-semibold text-[#5C554B]">آخر ١٤ يوماً</h2>
+          <span className="text-xs text-[#7C7469] tabular-nums">
             {visitedDays.length} يوماً مسجلاً
           </span>
         </div>
@@ -93,14 +91,14 @@ export const JournalView: React.FC<JournalViewProps> = ({
           {last14Days.map((d) => (
             <div
               key={d.key}
-              className={`flex flex-col items-center justify-center py-2 rounded-xl border text-center ${
+              className={`flex flex-col items-center justify-center py-2.5 rounded-lg text-center border ${
                 d.visited
-                  ? 'bg-[#D6C5AE]/18 border-[#D6C5AE]/45 text-[#D6C5AE]'
-                  : 'bg-[#16161B] border-white/[0.05] text-[#6E6A63]'
+                  ? 'bg-[#1B1917] border-[#1B1917] text-[#F9F7F2]'
+                  : 'bg-[#F9F7F2] border-[#1B1917]/[0.06] text-[#7C7469]'
               }`}
             >
-              <span className="text-[10px] font-medium">{d.shortDay}</span>
-              <span className="text-xs font-bold tabular-nums mt-0.5">{d.dayNum}</span>
+              <span className="text-[10px] font-medium opacity-80">{d.shortDay}</span>
+              <span className="text-xs font-semibold tabular-nums mt-0.5">{d.dayNum}</span>
             </div>
           ))}
         </div>
@@ -108,22 +106,22 @@ export const JournalView: React.FC<JournalViewProps> = ({
 
       {/* Saved Reflections List */}
       <div>
-        <h2 className="font-display text-base font-bold text-[#F5F2EC] mb-4">
+        <h2 className="text-xs font-semibold text-[#5C554B] mb-4">
           الخواطر المدونة ({notesList.length})
         </h2>
 
         {notesList.length === 0 ? (
-          <div className="bg-[#111114] border border-white/[0.08] rounded-2xl py-14 px-6 text-center text-[#8C877E]">
-            <BookOpenText className="w-9 h-9 mx-auto mb-3 text-[#D6C5AE]/40" />
-            <p className="text-sm font-semibold text-[#F5F2EC] mb-1">
+          <div className="py-16 text-center text-[#7C7469]">
+            <BookOpen className="w-8 h-8 mx-auto mb-3 text-[#9A7B4F]/60" strokeWidth={1.5} />
+            <p className="text-sm font-semibold text-[#1B1917] mb-1">
               دفترك بانتظار أول خاطرة
             </p>
             <p className="text-xs">
-              افتح أي رسالة في قسم &quot;رسالة اليوم&quot; واكتب تأملك الخاص ليظهر هنا
+              افتح أي رسالة وسجّل شعوراً أو فكرة لتظهر هنا
             </p>
           </div>
         ) : (
-          <div className="flex flex-col gap-3">
+          <div className="flex flex-col divide-y divide-[#1B1917]/[0.08]">
             {notesList.map((note) => {
               const quote = QUOTES_DATA.find((q) => q.id === note.quoteId);
               const isEditing = editingId === note.quoteId;
@@ -134,22 +132,19 @@ export const JournalView: React.FC<JournalViewProps> = ({
               });
 
               return (
-                <article
-                  key={note.quoteId}
-                  className="bg-[#111114] border border-white/[0.08] rounded-2xl p-4 flex gap-4 items-start"
-                >
+                <article key={note.quoteId} className="py-4 flex gap-4 items-start">
                   {quote && (
                     <img
                       src={quote.src}
                       alt={quote.title}
-                      className="w-16 h-24 rounded-xl object-cover shrink-0 border border-white/10 bg-[#08080A]"
+                      className="w-14 h-20 rounded-md object-cover shrink-0 border border-[#1B1917]/[0.1] bg-[#F9F7F2]"
                     />
                   )}
 
                   <div className="flex-1 min-w-0">
                     <div className="flex items-center justify-between gap-2 mb-2">
-                      <div className="text-xs text-[#9C978E] truncate">
-                        <span className="text-[#D6C5AE] font-semibold">
+                      <div className="text-xs text-[#7C7469] truncate">
+                        <span className="text-[#9A7B4F] font-semibold">
                           {quote?.category || 'تأمل'}
                         </span>
                         <span aria-hidden="true"> · </span>
@@ -165,7 +160,7 @@ export const JournalView: React.FC<JournalViewProps> = ({
                               setEditingId(null);
                             }}
                             aria-label="حفظ التعديل"
-                            className="w-9 h-9 rounded-lg bg-[#D6C5AE] text-[#08080A] flex items-center justify-center cursor-pointer"
+                            className="w-9 h-9 rounded-lg bg-[#1B1917] text-[#F9F7F2] flex items-center justify-center cursor-pointer"
                           >
                             <Check className="w-4 h-4" />
                           </button>
@@ -177,18 +172,18 @@ export const JournalView: React.FC<JournalViewProps> = ({
                               setEditValue(note.text);
                             }}
                             aria-label="تعديل الخاطرة"
-                            className="w-9 h-9 rounded-lg bg-white/5 hover:bg-white/10 text-[#A8A39B] hover:text-[#F5F2EC] flex items-center justify-center cursor-pointer"
+                            className="w-9 h-9 rounded-lg hover:bg-[#1B1917]/[0.06] text-[#665E53] hover:text-[#1B1917] flex items-center justify-center cursor-pointer"
                           >
-                            <Pencil className="w-4 h-4" />
+                            <Pencil className="w-4 h-4" strokeWidth={1.75} />
                           </button>
                         )}
                         <button
                           type="button"
                           onClick={() => onSaveReflection(note.quoteId, '')}
                           aria-label="حذف الخاطرة"
-                          className="w-9 h-9 rounded-lg bg-white/5 hover:bg-red-500/20 text-[#A8A39B] hover:text-red-300 flex items-center justify-center cursor-pointer"
+                          className="w-9 h-9 rounded-lg hover:bg-[#9F332E]/10 text-[#665E53] hover:text-[#9F332E] flex items-center justify-center cursor-pointer"
                         >
-                          <Trash2 className="w-4 h-4" />
+                          <Trash2 className="w-4 h-4" strokeWidth={1.75} />
                         </button>
                       </div>
                     </div>
@@ -198,10 +193,10 @@ export const JournalView: React.FC<JournalViewProps> = ({
                         rows={3}
                         value={editValue}
                         onChange={(e) => setEditValue(e.target.value)}
-                        className="w-full bg-[#17171C] border border-[#D6C5AE]/40 rounded-xl p-2.5 text-sm text-[#F5F2EC] outline-none resize-none"
+                        className="w-full bg-[#F9F7F2] border border-[#9A7B4F]/45 rounded-lg p-2.5 text-sm text-[#1B1917] outline-none resize-none"
                       />
                     ) : (
-                      <p className="text-sm text-[#F5F2EC] leading-relaxed whitespace-pre-wrap">
+                      <p className="text-sm text-[#2F2B26] leading-relaxed whitespace-pre-wrap">
                         {note.text}
                       </p>
                     )}

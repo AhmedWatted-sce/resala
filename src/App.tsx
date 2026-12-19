@@ -110,7 +110,7 @@ export function App() {
   };
 
   return (
-    <div className="min-h-[100dvh] bg-[#070708] bg-editorial-grain text-[#F5F2EC]">
+    <div className="min-h-[100dvh] bg-stationery text-[#1B1917]">
       <Navigation
         activeTab={activeTab}
         onTabChange={setActiveTab}
@@ -126,13 +126,16 @@ export function App() {
 
       {/* Offline Banner */}
       {!isOnline && (
-        <div className="fixed bottom-20 md:bottom-6 left-4 z-50 flex items-center gap-2 rounded-xl bg-[#2A2212] border border-[#D6C5AE]/40 px-3.5 py-2 text-xs font-semibold text-[#D6C5AE] shadow-xl">
-          <WifiOff className="w-4 h-4 shrink-0" />
-          <span>وضع عدم الاتصال — يتم عرض البيانات المحفوظة</span>
+        <div
+          className="fixed left-4 z-50 flex items-center gap-2 rounded-lg bg-[#1B1917] px-3.5 py-2 text-xs font-medium text-[#F9F7F2] shadow-lg"
+          style={{ bottom: 'calc(env(safe-area-inset-bottom, 0px) + 72px)' }}
+        >
+          <WifiOff className="w-4 h-4 shrink-0 text-[#C9AE86]" />
+          <span>دون اتصال — يتم عرض المحفوظ محلياً</span>
         </div>
       )}
 
-      <main className="md:mr-[264px] min-h-[100dvh]">
+      <main key={activeTab} className="md:mr-[244px] min-h-[100dvh] animate-view-in">
         {activeTab === 'today' && (
           <FeedView
             likedIds={storage.likedIds}
