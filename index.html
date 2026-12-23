@@ -16,9 +16,23 @@
   <link rel="icon" type="image/svg+xml" href="./icon.svg" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&family=Amiri:wght@400;700&family=Almarai:wght@400;700&family=Cairo:wght@400;600;700&family=Changa:wght@400;700&family=Lalezar&family=Reem+Kufi:wght@400;700&family=Tajawal:wght@400;500;700;800&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&family=Amiri:wght@400;700&family=Aref+Ruqaa:wght@400;700&family=Almarai:wght@400;700&family=Cairo:wght@400;600;700&family=Changa:wght@400;700&family=Lalezar&family=Markazi+Text:wght@400;600;700&family=Noto+Kufi+Arabic:wght@400;600;700&family=Reem+Kufi:wght@400;700&family=Scheherazade+New:wght@400;700&family=Tajawal:wght@400;500;700;800&display=swap" rel="stylesheet" />
+  <script>
+    (function () {
+      try {
+        var t = localStorage.getItem('risala_theme_v1');
+        if (t === 'dark' || t === 'light') {
+          document.documentElement.setAttribute('data-theme', t);
+          if (t === 'dark') {
+            var m = document.querySelector('meta[name="theme-color"]');
+            if (m) m.setAttribute('content', '#0E0D0C');
+          }
+        }
+      } catch (e) {}
+    })();
+  </script>
 </head>
-<body class="bg-[#EFEBE2] text-[#1B1917] antialiased selection:bg-[#C6A97D]/40 selection:text-[#1B1917]">
+<body class="bg-canvas text-ink antialiased selection:bg-brass/30 selection:text-ink">
   <div id="root"></div>
   <script type="module" src="/src/main.tsx"></script>
 </body>

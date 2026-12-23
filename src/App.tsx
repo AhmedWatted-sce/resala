@@ -5,32 +5,40 @@ import { FeedView } from './components/FeedView';
 import { JournalView } from './components/JournalView';
 import {
   ContemplationModal,
+  FolderAssignModal,
   IOSInstallModal,
   ReminderModal,
   ShareSheetModal,
+  ShareTargetPayload,
   ToastContainer,
   ToastItem,
 } from './components/Modals';
 import { Navigation } from './components/Navigation';
+import { SettingsModal } from './components/SettingsModal';
 import { StudioView } from './components/StudioView';
 import { useAppStorage } from './hooks/useAppStorage';
 import { useOnlineStatus } from './hooks/useOnlineStatus';
 import { usePWAInstall } from './hooks/usePWAInstall';
-import { ActiveTab, QuoteItem } from './types';
+import { useTheme } from './hooks/useTheme';
+import { ActiveTab, QuoteItem, StudioRemixPayload } from './types';
 import { downloadImageUrl, resolveAssetPath } from './utils/media';
 
 export function App() {
   const [activeTab, setActiveTab] = useState<ActiveTab>('today');
   const [toasts, setToasts] = useState<ToastItem[]>([]);
   const [reminderModalOpen, setReminderModalOpen] = useState(false);
+  const [settingsModalOpen, setSettingsModalOpen] = useState(false);
   const [iosInstallOpen, setIosInstallOpen] = useState(false);
-  const [shareTarget, setShareTarget] = useState<{ src: string; title: string } | null>(null);
+  const [shareTarget, setShareTarget] = useState<ShareTargetPayload | null>(null);
+  const [folderAssignItemId, setFolderAssignItemId] = useState<string | null>(null);
   const [focusQuote, setFocusQuote] = useState<QuoteItem | null>(null);
-  const [studioRemixBg, setStudioRemixBg] = useState<string | null>(null);
+  const [studioRemix, setStudioRemix] = useState<StudioRemixPayload | null>(null);
+  const [journalPinUnlocked, setJournalPinUnlocked] = useState(false);
 
   const storage = useAppStorage();
   const isOnline = useOnlineStatus();
   const pwa = usePWAInstall();
+  const { theme, setTheme, toggleTheme } = useTheme();
 
   const showToast = useCallback((message: string) => {
     const id = Date.now() + Math.floor(Math.random() * 1000);
@@ -40,40 +48,47 @@ export function App() {
     }, 2600);
   }, []);
 
-  // Smart daily morning reminder check
+  // Smart multi-reminder scheduler (runs while app is active in browser/PWA)
   useEffect(() => {
-    if (!storage.reminderEnabled) return;
+    const activeRules = storage.reminderRules.filter((r) => r.enabled);
+    if (activeRules.length === 0) return;
+
     const interval = window.setInterval(() => {
       const now = new Date();
       const hm = `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
       const todayStr = now.toDateString();
-      if (
-        hm === storage.reminderTime &&
-        localStorage.getItem('lastNotifiedDate') !== todayStr
-      ) {
-        localStorage.setItem('lastNotifiedDate', todayStr);
-        if ('Notification' in window && Notification.permission === 'granted') {
-          new Notification('رسالة اليوم', {
-            body: 'رسالتك لليوم جاهزة.. افتح التطبيق لتقرأها الآن',
-            icon: resolveAssetPath('images/icon.png'),
-          });
-        } else {
-          showToast('رسالتك لليوم جاهزة');
+
+      activeRules.forEach((rule) => {
+        const key = `lastNotified_${rule.id}`;
+        if (hm === rule.time && localStorage.getItem(key) !== todayStr) {
+          localStorage.setItem(key, todayStr);
+          const body =
+            rule.category === 'الكل'
+              ? 'رسالتك لليوم جاهزة.. افتح التطبيق لتقرأها الآن'
+              : `رسالتك من تصنيف "${rule.category}" جاهزة الآن`;
+          if ('Notification' in window && Notification.permission === 'granted') {
+            new Notification(rule.label || 'رسالة اليوم', {
+              body,
+              icon: resolveAssetPath('images/icon.png'),
+            });
+          } else {
+            showToast(body);
+          }
         }
-      }
+      });
     }, 20000);
     return () => window.clearInterval(interval);
-  }, [storage.reminderEnabled, storage.reminderTime, showToast]);
+  }, [storage.reminderRules, showToast]);
 
   const handleToggleLike = (quoteId: string) => {
     const added = storage.toggleLike(quoteId);
-    if (added) showToast('تم الحفظ في المفضلة');
+    if (added) showToast('تم الحفظ في مفضلاتي');
   };
 
-  const handleRemixInStudio = (src: string) => {
-    setStudioRemixBg(src);
+  const handleRemixInStudio = (payload: StudioRemixPayload) => {
+    setStudioRemix(payload);
     setActiveTab('studio');
-    showToast('تم فتح البطاقة في استوديو التصميم');
+    showToast('تم فتح الرسالة في استوديو التصميم');
   };
 
   const handleDownload = (src: string) => {
@@ -82,7 +97,7 @@ export function App() {
   };
 
   const handleSaveReminder = async (time: string) => {
-    if ('Notification' in window) {
+    if ('Notification' in window && Notification.permission === 'default') {
       const perm = await Notification.requestPermission();
       if (perm !== 'granted') {
         showToast('يرجى السماح بالإشعارات من إعدادات المتصفح');
@@ -91,13 +106,13 @@ export function App() {
     storage.setReminderTime(time);
     storage.setReminderEnabled(true);
     setReminderModalOpen(false);
-    showToast(`تم ضبط الإشعار الصباحي الساعة ${time}`);
+    showToast(`تم ضبط التنبيه اليومي الساعة ${time}`);
   };
 
   const handleDisableReminder = () => {
     storage.setReminderEnabled(false);
     setReminderModalOpen(false);
-    showToast('تم إيقاف الإشعار الصباحي');
+    showToast('تم إيقاف التنبيه اليومي');
   };
 
   const handleInstallClick = async () => {
@@ -109,8 +124,18 @@ export function App() {
     }
   };
 
+  const handleShareQuote = (quote: QuoteItem) => {
+    setShareTarget({
+      src: quote.src,
+      title: quote.title,
+      text: quote.text,
+      sourceRef: quote.sourceRef,
+      author: quote.author,
+    });
+  };
+
   return (
-    <div className="min-h-[100dvh] bg-stationery text-[#1B1917]">
+    <div className="min-h-[100dvh] bg-stationery text-ink">
       <Navigation
         activeTab={activeTab}
         onTabChange={setActiveTab}
@@ -118,6 +143,9 @@ export function App() {
         reminderEnabled={storage.reminderEnabled}
         reminderTime={storage.reminderTime}
         onOpenReminder={() => setReminderModalOpen(true)}
+        onOpenSettings={() => setSettingsModalOpen(true)}
+        theme={theme}
+        onToggleTheme={toggleTheme}
         isInstallable={pwa.isInstallable}
         isIOS={pwa.isIOS}
         isInstalled={pwa.isInstalled}
@@ -127,10 +155,10 @@ export function App() {
       {/* Offline Banner */}
       {!isOnline && (
         <div
-          className="fixed left-4 z-50 flex items-center gap-2 rounded-lg bg-[#1B1917] px-3.5 py-2 text-xs font-medium text-[#F9F7F2] shadow-lg"
+          className="fixed left-4 z-50 flex items-center gap-2 rounded-lg bg-cta-bg px-3.5 py-2 text-xs font-medium text-cta-fg shadow-lg"
           style={{ bottom: 'calc(env(safe-area-inset-bottom, 0px) + 72px)' }}
         >
-          <WifiOff className="w-4 h-4 shrink-0 text-[#C9AE86]" />
+          <WifiOff className="w-4 h-4 shrink-0 text-brass-light" />
           <span>دون اتصال — يتم عرض المحفوظ محلياً</span>
         </div>
       )}
@@ -141,12 +169,18 @@ export function App() {
             likedIds={storage.likedIds}
             onToggleLike={handleToggleLike}
             onEnsureLiked={storage.ensureLiked}
-            onShare={(src, title) => setShareTarget({ src, title })}
+            onOpenFolderAssign={(itemId) => setFolderAssignItemId(itemId)}
+            onShare={handleShareQuote}
             onDownload={handleDownload}
             onRemixInStudio={handleRemixInStudio}
             onOpenFocus={(quote) => setFocusQuote(quote)}
             reflections={storage.reflections}
             onSaveReflection={storage.saveReflection}
+            seenQuoteIds={storage.seenQuoteIds}
+            hiddenQuoteIds={storage.hiddenQuoteIds}
+            onMarkSeen={storage.markQuoteSeen}
+            onHideQuote={storage.hideQuote}
+            onResetSeenCycle={storage.resetSeenCycle}
             visitedDays={storage.visitedDays}
             onToast={showToast}
           />
@@ -154,8 +188,8 @@ export function App() {
 
         {activeTab === 'studio' && (
           <StudioView
-            initialBackgroundSrc={studioRemixBg}
-            onConsumeInitialBg={() => setStudioRemixBg(null)}
+            initialRemix={studioRemix}
+            onConsumeInitialRemix={() => setStudioRemix(null)}
             signature={storage.signature}
             onSignatureChange={storage.setSignature}
             drafts={storage.drafts}
@@ -170,6 +204,11 @@ export function App() {
           <FavoritesView
             likedIds={storage.likedIds}
             customCreations={storage.customCreations}
+            folders={storage.folders}
+            folderAssignments={storage.folderAssignments}
+            onCreateFolder={storage.createFolder}
+            onDeleteFolder={storage.deleteFolder}
+            onOpenFolderAssign={(itemId) => setFolderAssignItemId(itemId)}
             onRemoveLike={(id) => {
               storage.toggleLike(id);
               showToast('تمت الإزالة من المفضلة');
@@ -178,23 +217,35 @@ export function App() {
               storage.removeCustomCreation(id);
               showToast('تم حذف التصميم');
             }}
-            onShare={(src, title) => setShareTarget({ src, title })}
+            onShareQuote={handleShareQuote}
+            onShareCreation={(creation) =>
+              setShareTarget({ src: creation.dataUrl, title: creation.caption || 'تصميم خاص' })
+            }
             onDownload={handleDownload}
             onRemixInStudio={handleRemixInStudio}
+            onToast={showToast}
           />
         )}
 
         {activeTab === 'journal' && (
           <JournalView
             streakCount={storage.streakCount}
-            likedCount={storage.likedIds.length}
+            likedIds={storage.likedIds}
+            seenQuoteIds={storage.seenQuoteIds}
             creationsCount={storage.customCreations.length}
             visitedDays={storage.visitedDays}
-            reflections={storage.reflections}
-            onSaveReflection={(id, text) => {
-              storage.saveReflection(id, text);
-              showToast(text.trim() ? 'تم تحديث الخاطرة' : 'تم حذف الخاطرة');
-            }}
+            journalEntries={storage.journalEntries}
+            timeCapsules={storage.timeCapsules}
+            pinUnlocked={journalPinUnlocked}
+            onUnlockSession={() => setJournalPinUnlocked(true)}
+            onLockSession={() => setJournalPinUnlocked(false)}
+            onAddEntry={storage.addJournalEntry}
+            onUpdateEntry={storage.updateJournalEntry}
+            onDeleteEntry={storage.deleteJournalEntry}
+            onAddCapsule={storage.addTimeCapsule}
+            onOpenCapsule={storage.markCapsuleOpened}
+            onDeleteCapsule={storage.deleteTimeCapsule}
+            onToast={showToast}
           />
         )}
       </main>
@@ -206,13 +257,48 @@ export function App() {
         time={storage.reminderTime}
         onSave={handleSaveReminder}
         onDisable={handleDisableReminder}
+        onOpenSettings={() => setSettingsModalOpen(true)}
+      />
+
+      <SettingsModal
+        open={settingsModalOpen}
+        onClose={() => setSettingsModalOpen(false)}
+        theme={theme}
+        onSetTheme={setTheme}
+        reminderRules={storage.reminderRules}
+        onAddReminder={storage.addReminderRule}
+        onUpdateReminder={storage.updateReminderRule}
+        onDeleteReminder={storage.deleteReminderRule}
+        hiddenCount={storage.hiddenQuoteIds.length}
+        seenCount={storage.seenQuoteIds.length}
+        onRestoreHidden={storage.restoreHiddenQuotes}
+        onResetSeenCycle={storage.resetSeenCycle}
+        onExportBackup={storage.exportBackupPayload}
+        onImportBackup={storage.importBackupPayload}
+        onPinChanged={() => setJournalPinUnlocked(false)}
+        onToast={showToast}
+      />
+
+      <FolderAssignModal
+        itemId={folderAssignItemId}
+        folders={storage.folders}
+        assignedFolderIds={
+          folderAssignItemId ? storage.folderAssignments[folderAssignItemId] || [] : []
+        }
+        onToggleFolder={(itemId, folderId) => {
+          const added = storage.toggleItemInFolder(itemId, folderId);
+          showToast(added ? 'أُضيف إلى المجلد' : 'أُزيل من المجلد');
+        }}
+        onCreateFolder={storage.createFolder}
+        onClose={() => setFolderAssignItemId(null)}
+        onToast={showToast}
       />
 
       <ShareSheetModal
-        src={shareTarget?.src || null}
-        title={shareTarget?.title}
+        target={shareTarget}
         onClose={() => setShareTarget(null)}
         onToast={showToast}
+        onOpenStudio={() => setActiveTab('studio')}
       />
 
       <IOSInstallModal

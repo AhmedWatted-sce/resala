@@ -1,6 +1,18 @@
-import { useCallback, useEffect, useState } from 'react';
-import { getTodayKey } from '../data/quotes';
-import { CustomCreation, ReflectionNote, StudioDraft } from '../types';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { getTodayKey, QUOTES_DATA } from '../data/quotes';
+import {
+  AppBackupPayload,
+  CustomCreation,
+  FolderTone,
+  JournalEntry,
+  QuoteCategory,
+  ReflectionNote,
+  ReminderRule,
+  SavedFolder,
+  StudioDraft,
+  TimeCapsule,
+} from '../types';
+import { idbGet, idbSet } from '../utils/idbStorage';
 
 function readJson<T>(key: string, fallback: T): T {
   try {
@@ -11,8 +23,68 @@ function readJson<T>(key: string, fallback: T): T {
   }
 }
 
+function writeJsonSafe(key: string, value: unknown): void {
+  try {
+    localStorage.setItem(key, JSON.stringify(value));
+  } catch {
+    // quota safety; heavy records live in IndexedDB
+  }
+}
+
+const DEFAULT_FOLDERS: SavedFolder[] = [
+  {
+    id: 'folder-morning',
+    name: 'صباحياتي',
+    tone: 'brass',
+    createdAt: new Date(2025, 0, 1).toISOString(),
+  },
+  {
+    id: 'folder-calm',
+    name: 'لأوقات السكينة',
+    tone: 'sage',
+    createdAt: new Date(2025, 0, 2).toISOString(),
+  },
+];
+
+function buildInitialReminders(): ReminderRule[] {
+  const existing = readJson<ReminderRule[] | null>('risala_reminder_rules', null);
+  if (existing) return existing;
+  const legacyEnabled = localStorage.getItem('dailyReminderEnabled') === 'true';
+  const legacyTime = localStorage.getItem('dailyReminderTime') || '08:00';
+  return [
+    {
+      id: 'rem-morning',
+      label: 'رسالة الصباح',
+      time: legacyTime,
+      category: 'الكل',
+      enabled: legacyEnabled,
+    },
+  ];
+}
+
+function migrateLegacyReflections(): JournalEntry[] {
+  const legacy = readJson<Record<string, ReflectionNote>>('risala_reflections', {});
+  return Object.values(legacy)
+    .filter((n) => n && n.text && n.text.trim())
+    .map((n) => {
+      const q = QUOTES_DATA.find((item) => item.id === n.quoteId);
+      const updated = n.updatedAt || new Date().toISOString();
+      return {
+        id: `ref-${n.quoteId}`,
+        title: q?.title || '',
+        body: n.text.trim(),
+        linkedQuoteId: n.quoteId,
+        mediaDataUrls: [],
+        entryDateKey: updated.slice(0, 10),
+        createdAt: updated,
+        updatedAt: updated,
+      };
+    });
+}
+
 export function useAppStorage() {
-  // Migrate legacy likedImages { "0": true } -> string[] ["quote-1"]
+  const [hydratedIdb, setHydratedIdb] = useState(false);
+
   const [likedIds, setLikedIds] = useState<string[]>(() => {
     const modern = readJson<string[] | null>('risala_liked_ids', null);
     if (modern) return modern;
@@ -22,34 +94,88 @@ export function useAppStorage() {
       .map((k) => `quote-${Number(k) + 1}`);
   });
 
-  const [customCreations, setCustomCreations] = useState<CustomCreation[]>(() =>
-    readJson<CustomCreation[]>('risala_custom_creations', [])
+  const [folders, setFolders] = useState<SavedFolder[]>(() =>
+    readJson<SavedFolder[]>('risala_folders', DEFAULT_FOLDERS)
   );
 
-  const [reflections, setReflections] = useState<Record<string, ReflectionNote>>(() =>
-    readJson<Record<string, ReflectionNote>>('risala_reflections', {})
+  const [folderAssignments, setFolderAssignments] = useState<Record<string, string[]>>(() =>
+    readJson<Record<string, string[]>>('risala_folder_assignments', {})
+  );
+
+  const [seenQuoteIds, setSeenQuoteIds] = useState<string[]>(() =>
+    readJson<string[]>('risala_seen_quote_ids', [])
+  );
+
+  const [hiddenQuoteIds, setHiddenQuoteIds] = useState<string[]>(() =>
+    readJson<string[]>('risala_hidden_quote_ids', [])
+  );
+
+  const [customCreations, setCustomCreations] = useState<CustomCreation[]>(() =>
+    readJson<CustomCreation[]>('risala_custom_creations', [])
   );
 
   const [drafts, setDrafts] = useState<StudioDraft[]>(() =>
     readJson<StudioDraft[]>('risala_studio_drafts', [])
   );
 
+  const [journalEntries, setJournalEntries] = useState<JournalEntry[]>(() =>
+    migrateLegacyReflections()
+  );
+
+  const [timeCapsules, setTimeCapsules] = useState<TimeCapsule[]>([]);
+
   const [signature, setSignature] = useState<string>(() => {
     return localStorage.getItem('userSignatureName') || '';
   });
 
-  const [reminderEnabled, setReminderEnabled] = useState<boolean>(() => {
-    return localStorage.getItem('dailyReminderEnabled') === 'true';
-  });
-
-  const [reminderTime, setReminderTime] = useState<string>(() => {
-    return localStorage.getItem('dailyReminderTime') || '08:00';
-  });
+  const [reminderRules, setReminderRules] = useState<ReminderRule[]>(() =>
+    buildInitialReminders()
+  );
 
   const [streakCount, setStreakCount] = useState<number>(1);
   const [visitedDays, setVisitedDays] = useState<string[]>([]);
 
-  // Update daily streak and 7-day visit log on mount
+  const skipFirstIdbPersist = useRef(true);
+
+  // Hydrate large records from IndexedDB on mount (with seamless migration from localStorage)
+  useEffect(() => {
+    let active = true;
+    (async () => {
+      const [idbCreations, idbDrafts, idbJournal, idbCapsules] = await Promise.all([
+        idbGet<CustomCreation[]>('customCreations'),
+        idbGet<StudioDraft[]>('drafts'),
+        idbGet<JournalEntry[]>('journalEntries'),
+        idbGet<TimeCapsule[]>('timeCapsules'),
+      ]);
+      if (!active) return;
+
+      if (idbCreations && Array.isArray(idbCreations)) {
+        setCustomCreations(idbCreations);
+      }
+      if (idbDrafts && Array.isArray(idbDrafts)) {
+        setDrafts(idbDrafts);
+      }
+      if (idbJournal && Array.isArray(idbJournal)) {
+        setJournalEntries(idbJournal);
+      } else {
+        const migrated = migrateLegacyReflections();
+        if (migrated.length > 0) {
+          setJournalEntries(migrated);
+          await idbSet('journalEntries', migrated);
+        }
+      }
+      if (idbCapsules && Array.isArray(idbCapsules)) {
+        setTimeCapsules(idbCapsules);
+      }
+      skipFirstIdbPersist.current = false;
+      setHydratedIdb(true);
+    })();
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  // Update daily streak and full year visit log on mount
   useEffect(() => {
     const todayKey = getTodayKey();
     const yesterday = new Date();
@@ -74,36 +200,92 @@ export function useAppStorage() {
     const existingDays = readJson<string[]>('risala_visited_days', []);
     const nextDays = existingDays.includes(todayKey)
       ? existingDays
-      : [...existingDays, todayKey].slice(-30);
-    localStorage.setItem('risala_visited_days', JSON.stringify(nextDays));
+      : [...existingDays, todayKey].slice(-365);
+    writeJsonSafe('risala_visited_days', nextDays);
     setVisitedDays(nextDays);
   }, []);
 
+  // Sync small metadata to localStorage
   useEffect(() => {
-    localStorage.setItem('risala_liked_ids', JSON.stringify(likedIds));
+    writeJsonSafe('risala_liked_ids', likedIds);
   }, [likedIds]);
 
   useEffect(() => {
-    localStorage.setItem('risala_custom_creations', JSON.stringify(customCreations));
-  }, [customCreations]);
+    writeJsonSafe('risala_folders', folders);
+  }, [folders]);
 
   useEffect(() => {
-    localStorage.setItem('risala_reflections', JSON.stringify(reflections));
-  }, [reflections]);
+    writeJsonSafe('risala_folder_assignments', folderAssignments);
+  }, [folderAssignments]);
 
   useEffect(() => {
-    localStorage.setItem('risala_studio_drafts', JSON.stringify(drafts));
-  }, [drafts]);
+    writeJsonSafe('risala_seen_quote_ids', seenQuoteIds.slice(-500));
+  }, [seenQuoteIds]);
 
   useEffect(() => {
-    localStorage.setItem('userSignatureName', signature);
+    writeJsonSafe('risala_hidden_quote_ids', hiddenQuoteIds);
+  }, [hiddenQuoteIds]);
+
+  useEffect(() => {
+    try {
+      localStorage.setItem('userSignatureName', signature);
+    } catch {
+      // ignore
+    }
   }, [signature]);
 
   useEffect(() => {
-    localStorage.setItem('dailyReminderEnabled', String(reminderEnabled));
-    localStorage.setItem('dailyReminderTime', reminderTime);
-  }, [reminderEnabled, reminderTime]);
+    writeJsonSafe('risala_reminder_rules', reminderRules);
+    const primary = reminderRules[0];
+    if (primary) {
+      try {
+        localStorage.setItem('dailyReminderEnabled', String(primary.enabled));
+        localStorage.setItem('dailyReminderTime', primary.time);
+      } catch {
+        // ignore
+      }
+    }
+  }, [reminderRules]);
 
+  // Sync heavy collections to IndexedDB
+  useEffect(() => {
+    if (!hydratedIdb || skipFirstIdbPersist.current) return;
+    void idbSet('customCreations', customCreations);
+  }, [customCreations, hydratedIdb]);
+
+  useEffect(() => {
+    if (!hydratedIdb || skipFirstIdbPersist.current) return;
+    void idbSet('drafts', drafts);
+  }, [drafts, hydratedIdb]);
+
+  useEffect(() => {
+    if (!hydratedIdb || skipFirstIdbPersist.current) return;
+    void idbSet('journalEntries', journalEntries);
+  }, [journalEntries, hydratedIdb]);
+
+  useEffect(() => {
+    if (!hydratedIdb || skipFirstIdbPersist.current) return;
+    void idbSet('timeCapsules', timeCapsules);
+  }, [timeCapsules, hydratedIdb]);
+
+  // Compatibility map for quick quote-linked reflection lookups in FeedView
+  const reflections = useMemo<Record<string, ReflectionNote>>(() => {
+    const map: Record<string, ReflectionNote> = {};
+    journalEntries.forEach((entry) => {
+      if (!entry.linkedQuoteId) return;
+      const existing = map[entry.linkedQuoteId];
+      if (!existing || new Date(entry.updatedAt).getTime() > new Date(existing.updatedAt).getTime()) {
+        map[entry.linkedQuoteId] = {
+          quoteId: entry.linkedQuoteId,
+          text: entry.body,
+          updatedAt: entry.updatedAt,
+        };
+      }
+    });
+    return map;
+  }, [journalEntries]);
+
+  // Favorites & Folders
   const toggleLike = useCallback((quoteId: string): boolean => {
     let added = false;
     setLikedIds((prev) => {
@@ -121,35 +303,174 @@ export function useAppStorage() {
     setLikedIds((prev) => (prev.includes(quoteId) ? prev : [quoteId, ...prev]));
   }, []);
 
-  const saveReflection = useCallback((quoteId: string, text: string) => {
-    const trimmed = text.trim();
-    setReflections((prev) => {
-      const next = { ...prev };
-      if (!trimmed) {
-        delete next[quoteId];
-      } else {
-        next[quoteId] = {
-          quoteId,
-          text: trimmed,
-          updatedAt: new Date().toISOString(),
-        };
-      }
+  const createFolder = useCallback((name: string, tone: FolderTone = 'brass'): SavedFolder => {
+    const folder: SavedFolder = {
+      id: `folder-${Date.now()}-${Math.floor(Math.random() * 100)}`,
+      name: name.trim(),
+      tone,
+      createdAt: new Date().toISOString(),
+    };
+    setFolders((prev) => [folder, ...prev]);
+    return folder;
+  }, []);
+
+  const renameFolder = useCallback((folderId: string, name: string) => {
+    const trimmed = name.trim();
+    if (!trimmed) return;
+    setFolders((prev) => prev.map((f) => (f.id === folderId ? { ...f, name: trimmed } : f)));
+  }, []);
+
+  const deleteFolder = useCallback((folderId: string) => {
+    setFolders((prev) => prev.filter((f) => f.id !== folderId));
+    setFolderAssignments((prev) => {
+      const next: Record<string, string[]> = {};
+      Object.entries(prev).forEach(([itemId, ids]) => {
+        const filtered = ids.filter((id) => id !== folderId);
+        if (filtered.length > 0) next[itemId] = filtered;
+      });
       return next;
     });
   }, []);
 
+  const toggleItemInFolder = useCallback((itemId: string, folderId: string): boolean => {
+    let added = false;
+    setFolderAssignments((prev) => {
+      const current = prev[itemId] || [];
+      if (current.includes(folderId)) {
+        added = false;
+        const filtered = current.filter((id) => id !== folderId);
+        const next = { ...prev };
+        if (filtered.length === 0) delete next[itemId];
+        else next[itemId] = filtered;
+        return next;
+      }
+      added = true;
+      return { ...prev, [itemId]: [...current, folderId] };
+    });
+    return added;
+  }, []);
+
+  // Anti-repetition & hidden quotes
+  const markQuoteSeen = useCallback((quoteId: string) => {
+    setSeenQuoteIds((prev) => (prev.includes(quoteId) ? prev : [...prev, quoteId]));
+  }, []);
+
+  const resetSeenCycle = useCallback(() => {
+    setSeenQuoteIds([]);
+  }, []);
+
+  const hideQuote = useCallback((quoteId: string) => {
+    setHiddenQuoteIds((prev) => (prev.includes(quoteId) ? prev : [...prev, quoteId]));
+  }, []);
+
+  const restoreHiddenQuotes = useCallback(() => {
+    setHiddenQuoteIds([]);
+  }, []);
+
+  // Journal CRUD (free standalone entries + quote-linked reflections)
+  const addJournalEntry = useCallback(
+    (input: Omit<JournalEntry, 'id' | 'createdAt' | 'updatedAt'>): JournalEntry => {
+      const now = new Date().toISOString();
+      const entry: JournalEntry = {
+        ...input,
+        id: `entry-${Date.now()}-${Math.floor(Math.random() * 1000)}`,
+        createdAt: now,
+        updatedAt: now,
+      };
+      setJournalEntries((prev) => [entry, ...prev]);
+      return entry;
+    },
+    []
+  );
+
+  const updateJournalEntry = useCallback(
+    (id: string, patch: Partial<Omit<JournalEntry, 'id' | 'createdAt'>>) => {
+      const now = new Date().toISOString();
+      setJournalEntries((prev) =>
+        prev.map((e) => (e.id === id ? { ...e, ...patch, updatedAt: now } : e))
+      );
+    },
+    []
+  );
+
+  const deleteJournalEntry = useCallback((id: string) => {
+    setJournalEntries((prev) => prev.filter((e) => e.id !== id));
+  }, []);
+
+  const saveReflection = useCallback((quoteId: string, text: string) => {
+    const trimmed = text.trim();
+    const now = new Date().toISOString();
+    const todayKey = getTodayKey();
+    setJournalEntries((prev) => {
+      const existing = prev.find((e) => e.linkedQuoteId === quoteId);
+      if (!trimmed) {
+        return existing ? prev.filter((e) => e.id !== existing.id) : prev;
+      }
+      if (existing) {
+        return prev.map((e) =>
+          e.id === existing.id ? { ...e, body: trimmed, updatedAt: now } : e
+        );
+      }
+      const q = QUOTES_DATA.find((item) => item.id === quoteId);
+      return [
+        {
+          id: `ref-${quoteId}-${Date.now()}`,
+          title: q?.title || '',
+          body: trimmed,
+          linkedQuoteId: quoteId,
+          mediaDataUrls: [],
+          entryDateKey: todayKey,
+          createdAt: now,
+          updatedAt: now,
+        },
+        ...prev,
+      ];
+    });
+  }, []);
+
+  // Time capsules
+  const addTimeCapsule = useCallback(
+    (input: Omit<TimeCapsule, 'id' | 'createdAt'>): TimeCapsule => {
+      const capsule: TimeCapsule = {
+        ...input,
+        id: `cap-${Date.now()}-${Math.floor(Math.random() * 1000)}`,
+        createdAt: new Date().toISOString(),
+      };
+      setTimeCapsules((prev) => [capsule, ...prev]);
+      return capsule;
+    },
+    []
+  );
+
+  const markCapsuleOpened = useCallback((id: string) => {
+    const now = new Date().toISOString();
+    setTimeCapsules((prev) =>
+      prev.map((c) => (c.id === id && !c.openedAt ? { ...c, openedAt: now } : c))
+    );
+  }, []);
+
+  const deleteTimeCapsule = useCallback((id: string) => {
+    setTimeCapsules((prev) => prev.filter((c) => c.id !== id));
+  }, []);
+
+  // Creations & Drafts (expanded capacity in IndexedDB)
   const addCustomCreation = useCallback((creation: CustomCreation) => {
-    setCustomCreations((prev) => [creation, ...prev].slice(0, 24));
+    setCustomCreations((prev) => [creation, ...prev].slice(0, 120));
   }, []);
 
   const removeCustomCreation = useCallback((id: string) => {
     setCustomCreations((prev) => prev.filter((c) => c.id !== id));
+    setFolderAssignments((prev) => {
+      const next = { ...prev };
+      delete next[id];
+      return next;
+    });
   }, []);
 
   const saveDraft = useCallback((draft: StudioDraft) => {
     setDrafts((prev) => {
       const filtered = prev.filter((d) => d.id !== draft.id);
-      return [draft, ...filtered].slice(0, 12);
+      return [draft, ...filtered].slice(0, 40);
     });
   }, []);
 
@@ -157,25 +478,181 @@ export function useAppStorage() {
     setDrafts((prev) => prev.filter((d) => d.id !== id));
   }, []);
 
+  // Multiple Scheduled Reminders
+  const addReminderRule = useCallback(
+    (label: string, time: string, category: 'الكل' | QuoteCategory) => {
+      const rule: ReminderRule = {
+        id: `rem-${Date.now()}`,
+        label: label.trim() || 'تذكير يومي',
+        time,
+        category,
+        enabled: true,
+      };
+      setReminderRules((prev) => [...prev, rule]);
+      return rule;
+    },
+    []
+  );
+
+  const updateReminderRule = useCallback((id: string, patch: Partial<ReminderRule>) => {
+    setReminderRules((prev) => prev.map((r) => (r.id === id ? { ...r, ...patch } : r)));
+  }, []);
+
+  const deleteReminderRule = useCallback((id: string) => {
+    setReminderRules((prev) => prev.filter((r) => r.id !== id));
+  }, []);
+
+  // Convenience primary reminder getters
+  const primaryReminder = reminderRules[0] || {
+    id: 'rem-morning',
+    label: 'رسالة الصباح',
+    time: '08:00',
+    category: 'الكل' as const,
+    enabled: false,
+  };
+
+  const setReminderEnabled = useCallback((enabled: boolean) => {
+    setReminderRules((prev) => {
+      if (prev.length === 0) {
+        return [
+          {
+            id: 'rem-morning',
+            label: 'رسالة الصباح',
+            time: '08:00',
+            category: 'الكل',
+            enabled,
+          },
+        ];
+      }
+      return prev.map((r, i) => (i === 0 ? { ...r, enabled } : r));
+    });
+  }, []);
+
+  const setReminderTime = useCallback((time: string) => {
+    setReminderRules((prev) => {
+      if (prev.length === 0) {
+        return [
+          {
+            id: 'rem-morning',
+            label: 'رسالة الصباح',
+            time,
+            category: 'الكل',
+            enabled: true,
+          },
+        ];
+      }
+      return prev.map((r, i) => (i === 0 ? { ...r, time } : r));
+    });
+  }, []);
+
+  // Full JSON backup export/import
+  const exportBackupPayload = useCallback((): AppBackupPayload => {
+    return {
+      version: 2,
+      exportedAt: new Date().toISOString(),
+      likedIds,
+      folderAssignments,
+      folders,
+      hiddenQuoteIds,
+      seenQuoteIds,
+      customCreations,
+      drafts,
+      journalEntries,
+      timeCapsules,
+      reminderRules,
+      signature,
+      visitedDays,
+      streakCount,
+    };
+  }, [
+    likedIds,
+    folderAssignments,
+    folders,
+    hiddenQuoteIds,
+    seenQuoteIds,
+    customCreations,
+    drafts,
+    journalEntries,
+    timeCapsules,
+    reminderRules,
+    signature,
+    visitedDays,
+    streakCount,
+  ]);
+
+  const importBackupPayload = useCallback((data: Partial<AppBackupPayload>): boolean => {
+    try {
+      if (!data || typeof data !== 'object') return false;
+      if (Array.isArray(data.likedIds)) setLikedIds(data.likedIds);
+      if (Array.isArray(data.folders)) setFolders(data.folders);
+      if (data.folderAssignments && typeof data.folderAssignments === 'object') {
+        setFolderAssignments(data.folderAssignments);
+      }
+      if (Array.isArray(data.hiddenQuoteIds)) setHiddenQuoteIds(data.hiddenQuoteIds);
+      if (Array.isArray(data.seenQuoteIds)) setSeenQuoteIds(data.seenQuoteIds);
+      if (Array.isArray(data.customCreations)) setCustomCreations(data.customCreations);
+      if (Array.isArray(data.drafts)) setDrafts(data.drafts);
+      if (Array.isArray(data.journalEntries)) setJournalEntries(data.journalEntries);
+      if (Array.isArray(data.timeCapsules)) setTimeCapsules(data.timeCapsules);
+      if (Array.isArray(data.reminderRules)) setReminderRules(data.reminderRules);
+      if (typeof data.signature === 'string') setSignature(data.signature);
+      if (Array.isArray(data.visitedDays)) setVisitedDays(data.visitedDays);
+      if (typeof data.streakCount === 'number' && data.streakCount >= 1) {
+        setStreakCount(data.streakCount);
+        localStorage.setItem('streakCount', String(data.streakCount));
+      }
+      return true;
+    } catch {
+      return false;
+    }
+  }, []);
+
   return {
+    hydratedIdb,
     likedIds,
     toggleLike,
     ensureLiked,
+    folders,
+    folderAssignments,
+    createFolder,
+    renameFolder,
+    deleteFolder,
+    toggleItemInFolder,
+    seenQuoteIds,
+    markQuoteSeen,
+    resetSeenCycle,
+    hiddenQuoteIds,
+    hideQuote,
+    restoreHiddenQuotes,
     customCreations,
     addCustomCreation,
     removeCustomCreation,
     reflections,
     saveReflection,
+    journalEntries,
+    addJournalEntry,
+    updateJournalEntry,
+    deleteJournalEntry,
+    timeCapsules,
+    addTimeCapsule,
+    markCapsuleOpened,
+    deleteTimeCapsule,
     drafts,
     saveDraft,
     deleteDraft,
     signature,
     setSignature,
-    reminderEnabled,
+    reminderRules,
+    addReminderRule,
+    updateReminderRule,
+    deleteReminderRule,
+    reminderEnabled: primaryReminder.enabled,
     setReminderEnabled,
-    reminderTime,
+    reminderTime: primaryReminder.time,
     setReminderTime,
     streakCount,
     visitedDays,
+    exportBackupPayload,
+    importBackupPayload,
   };
 }

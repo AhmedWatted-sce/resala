@@ -1,15 +1,33 @@
-export type QuoteCategory = 'تفاؤل' | 'طمأنينة' | 'نجاح' | 'أدعية' | 'حكم';
+export type QuoteCategory =
+  | 'تفاؤل'
+  | 'طمأنينة'
+  | 'نجاح'
+  | 'صبر'
+  | 'حياة'
+  | 'حب'
+  | 'حكمة'
+  | 'أدعية';
 
 export type ActiveTab = 'today' | 'studio' | 'favorites' | 'journal';
 
 export type FeedViewMode = 'cinematic' | 'grid';
 
+export type AppLocale = 'ar';
+
 export interface QuoteItem {
   id: string;
   index: number;
-  src: string;
+  src?: string;
   category: QuoteCategory;
   title: string;
+  text: string;
+  author?: string;
+  sourceRef?: string;
+  tags: string[];
+  backdropStyle?: string;
+  textColor?: string;
+  accentColor?: string;
+  isCuratedPrint?: boolean;
 }
 
 export interface CustomCreation {
@@ -23,6 +41,44 @@ export interface ReflectionNote {
   quoteId: string;
   text: string;
   updatedAt: string;
+}
+
+export type FolderTone = 'brass' | 'obsidian' | 'sage' | 'crimson' | 'stone';
+
+export interface SavedFolder {
+  id: string;
+  name: string;
+  tone: FolderTone;
+  createdAt: string;
+}
+
+export interface JournalEntry {
+  id: string;
+  title: string;
+  body: string;
+  linkedQuoteId?: string;
+  mediaDataUrls: string[];
+  entryDateKey: string; // YYYY-MM-DD
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface TimeCapsule {
+  id: string;
+  title: string;
+  body: string;
+  mediaDataUrl?: string;
+  unlockAt: string; // YYYY-MM-DD
+  openedAt?: string;
+  createdAt: string;
+}
+
+export interface ReminderRule {
+  id: string;
+  label: string;
+  time: string; // HH:MM
+  category: 'الكل' | QuoteCategory;
+  enabled: boolean;
 }
 
 export type CanvasRatio = '9/16' | '1/1' | '4/5' | '16/9';
@@ -43,6 +99,8 @@ export interface StudioLayer {
   text?: string;
   fontFamily?: string;
   fontSize?: number;
+  lineHeight?: number;
+  letterSpacing?: number;
   color?: string;
   textAlign?: 'right' | 'center' | 'left';
   textShadow?: boolean;
@@ -59,6 +117,19 @@ export interface StudioBackdrop {
   label: string;
   type: 'image' | 'gradient';
   value: string;
+  recommendedTextColor?: string;
+}
+
+export interface StudioTemplate {
+  id: string;
+  name: string;
+  subtitle: string;
+  ratio: CanvasRatio;
+  backdropType: 'image' | 'gradient';
+  backdropValue: string;
+  bgDim: number;
+  bgBlur: number;
+  layers: StudioLayer[];
 }
 
 export interface StudioDraft {
@@ -75,4 +146,28 @@ export interface StudioDraft {
   signature: string;
   showSignature: boolean;
   layers: StudioLayer[];
+}
+
+export interface StudioRemixPayload {
+  backgroundSrc?: string;
+  quoteText?: string;
+  sourceLabel?: string;
+}
+
+export interface AppBackupPayload {
+  version: number;
+  exportedAt: string;
+  likedIds: string[];
+  folderAssignments: Record<string, string[]>;
+  folders: SavedFolder[];
+  hiddenQuoteIds: string[];
+  seenQuoteIds: string[];
+  customCreations: CustomCreation[];
+  drafts: StudioDraft[];
+  journalEntries: JournalEntry[];
+  timeCapsules: TimeCapsule[];
+  reminderRules: ReminderRule[];
+  signature: string;
+  visitedDays: string[];
+  streakCount: number;
 }

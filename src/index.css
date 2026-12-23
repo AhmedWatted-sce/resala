@@ -1,19 +1,101 @@
 @import "tailwindcss";
 
+@theme inline {
+  --color-canvas: var(--bg-canvas);
+  --color-rail: var(--bg-rail);
+  --color-linen: var(--bg-linen);
+  --color-ivory: var(--bg-ivory);
+  --color-bar: var(--bg-bar);
+  --color-chip-muted: var(--bg-chip-muted);
+  --color-chip-hover: var(--bg-chip-hover);
+  --color-logo-frame: var(--bg-logo-frame);
+  --color-img-frame: var(--bg-img-frame);
+  --color-scrim: var(--scrim);
+
+  --color-ink: var(--ink-primary);
+  --color-ink-hover: var(--ink-hover);
+  --color-ink-2: var(--ink-secondary);
+  --color-ink-soft: var(--ink-soft);
+  --color-ink-muted: var(--ink-muted);
+  --color-ink-faint: var(--ink-faint);
+
+  --color-brass: var(--brass);
+  --color-brass-light: var(--brass-light);
+  --color-crimson: var(--seal-crimson);
+  --color-sage: var(--sage);
+
+  --color-cta-bg: var(--btn-primary-bg);
+  --color-cta-hover: var(--btn-primary-hover);
+  --color-cta-fg: var(--btn-primary-fg);
+}
+
 @layer base {
   :root {
     color-scheme: light;
     --bg-canvas: #efebe2;
+    --bg-canvas-glow: rgba(255, 252, 245, 0.85);
+    --bg-rail: #e8e2d6;
     --bg-linen: #e6dfd2;
     --bg-ivory: #f9f7f2;
+    --bg-bar: #f4f0e8;
+    --bg-chip-muted: #e5dec9;
+    --bg-chip-hover: #e4dcce;
+    --bg-logo-frame: #d8cfc0;
+    --bg-img-frame: #ceccc1;
+    --scrim: rgba(27, 25, 23, 0.48);
+
     --ink-primary: #1b1917;
+    --ink-hover: #2e2a26;
     --ink-secondary: #5c554b;
+    --ink-soft: #665e53;
     --ink-muted: #7c7469;
+    --ink-faint: #8c8478;
+
     --brass: #9a7b4f;
     --brass-light: #c9ae86;
     --seal-crimson: #9f332e;
+    --sage: #5e6e58;
+
+    --btn-primary-bg: #1b1917;
+    --btn-primary-hover: #2e2a26;
+    --btn-primary-fg: #f9f7f2;
+
     --hairline: rgba(27, 25, 23, 0.09);
     --hairline-strong: rgba(27, 25, 23, 0.18);
+  }
+
+  html[data-theme="dark"] {
+    color-scheme: dark;
+    --bg-canvas: #0e0d0c;
+    --bg-canvas-glow: rgba(201, 169, 120, 0.085);
+    --bg-rail: #141311;
+    --bg-linen: #181613;
+    --bg-ivory: #1b1916;
+    --bg-bar: #131210;
+    --bg-chip-muted: #24211c;
+    --bg-chip-hover: #2c2822;
+    --bg-logo-frame: #25221d;
+    --bg-img-frame: #161513;
+    --scrim: rgba(0, 0, 0, 0.74);
+
+    --ink-primary: #f3eee4;
+    --ink-hover: #e5ddcd;
+    --ink-secondary: #ccc3b4;
+    --ink-soft: #bbb2a2;
+    --ink-muted: #9a9182;
+    --ink-faint: #81796c;
+
+    --brass: #c9a978;
+    --brass-light: #e0cb9f;
+    --seal-crimson: #da665e;
+    --sage: #8da184;
+
+    --btn-primary-bg: #c9a978;
+    --btn-primary-hover: #d8bc8e;
+    --btn-primary-fg: #141210;
+
+    --hairline: rgba(243, 238, 228, 0.09);
+    --hairline-strong: rgba(243, 238, 228, 0.18);
   }
 
   html,
@@ -26,6 +108,7 @@
     overflow-x: clip;
     -webkit-tap-highlight-color: transparent;
     -webkit-font-smoothing: antialiased;
+    transition: background-color 220ms ease, color 220ms ease;
   }
 
   h1,
@@ -67,6 +150,10 @@
   display: none;
 }
 
+.overscroll-none {
+  overscroll-behavior: none;
+}
+
 .pt-safe {
   padding-top: env(safe-area-inset-top, 0px);
 }
@@ -89,11 +176,11 @@
   padding-bottom: calc(env(safe-area-inset-bottom, 0px) + 60px);
 }
 
-/* Soft ivory gallery canvas subtle top illumination matching the logo */
+/* Soft ivory gallery canvas or obsidian velvet spotlight */
 .bg-stationery {
   background:
-    radial-gradient(1100px 560px at 50% -140px, rgba(255, 252, 245, 0.85), transparent 65%),
-    #efebe2;
+    radial-gradient(1100px 560px at 50% -140px, var(--bg-canvas-glow), transparent 65%),
+    var(--bg-canvas);
 }
 
 /* Museum-grade archival print frame shadow */
@@ -101,6 +188,13 @@
   box-shadow:
     0 24px 52px -26px rgba(27, 25, 23, 0.24),
     0 6px 18px -10px rgba(27, 25, 23, 0.12);
+}
+
+html[data-theme="dark"] .print-elevation {
+  box-shadow:
+    0 32px 72px -24px rgba(0, 0, 0, 0.85),
+    0 12px 28px -12px rgba(0, 0, 0, 0.55),
+    0 0 0 1px rgba(201, 169, 120, 0.14);
 }
 
 /* Minimal champagne scrollbar */
@@ -114,12 +208,12 @@
 }
 
 ::-webkit-scrollbar-thumb {
-  background: rgba(154, 123, 79, 0.28);
+  background: color-mix(in srgb, var(--brass) 32%, transparent);
   border-radius: 9999px;
 }
 
 ::-webkit-scrollbar-thumb:hover {
-  background: rgba(154, 123, 79, 0.55);
+  background: color-mix(in srgb, var(--brass) 58%, transparent);
 }
 
 /* Fast, compositor-only animations */
