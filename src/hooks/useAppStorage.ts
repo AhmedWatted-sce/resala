@@ -363,6 +363,10 @@ export function useAppStorage() {
     setHiddenQuoteIds((prev) => (prev.includes(quoteId) ? prev : [...prev, quoteId]));
   }, []);
 
+  const unhideQuote = useCallback((quoteId: string) => {
+    setHiddenQuoteIds((prev) => prev.filter((id) => id !== quoteId));
+  }, []);
+
   const restoreHiddenQuotes = useCallback(() => {
     setHiddenQuoteIds([]);
   }, []);
@@ -623,6 +627,7 @@ export function useAppStorage() {
     resetSeenCycle,
     hiddenQuoteIds,
     hideQuote,
+    unhideQuote,
     restoreHiddenQuotes,
     customCreations,
     addCustomCreation,

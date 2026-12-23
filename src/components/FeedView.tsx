@@ -50,9 +50,13 @@ interface FeedViewProps {
   hiddenQuoteIds: string[];
   onMarkSeen: (quoteId: string) => void;
   onHideQuote: (quoteId: string) => void;
+  onUnhideQuote: (quoteId: string) => void;
   onResetSeenCycle: () => void;
   visitedDays: string[];
-  onToast: (msg: string) => void;
+  onToast: (
+    msg: string,
+    options?: { actionLabel?: string; onAction?: () => void; durationMs?: number }
+  ) => void;
 }
 
 export const FeedView: React.FC<FeedViewProps> = ({
@@ -70,6 +74,7 @@ export const FeedView: React.FC<FeedViewProps> = ({
   hiddenQuoteIds,
   onMarkSeen,
   onHideQuote,
+  onUnhideQuote,
   onResetSeenCycle,
   visitedDays,
   onToast,
@@ -87,7 +92,9 @@ export const FeedView: React.FC<FeedViewProps> = ({
   const [mobileNoteQuote, setMobileNoteQuote] = useState<QuoteItem | null>(null);
 
   const lastTapRef = useRef<number>(0);
-  const lastWheelRef = useRef<number>(0);
+  const wheelLockedRef = useRef<boolean>(false);
+  const wheelIdleTimerRef = useRef<number | null>(null);
+  const lastWheelStepRef = useRef<number>(0);
   const dragStartRef = useRef<{ x: number; y: number } | null>(null);
   const swipeTriggeredRef = useRef(false);
   const stageSectionRef = useRef<HTMLElement | null>(null);
@@ -171,7 +178,7 @@ export const FeedView: React.FC<FeedViewProps> = ({
     [orderedQuotes.length]
   );
 
-  // Wheel exclusively switches quote cards inside the fixed stage (never scrolls the page)
+  // True single-gesture wheel lock: prevents trackpad/smooth-scroll momentum from auto-advancing cards
   useEffect(() => {
     if (viewMode !== 'cinematic') return;
     const node = stageSectionRef.current;
@@ -179,15 +186,36 @@ export const FeedView: React.FC<FeedViewProps> = ({
     const onWheel = (e: WheelEvent) => {
       const target = e.target as HTMLElement | null;
       if (target && target.closest('textarea, input, [role="tablist"]')) return;
-      if (Math.abs(e.deltaY) < 12) return;
+      if (Math.abs(e.deltaY) < 4) return;
       e.preventDefault();
+
+      // Keep gesture locked until wheel events stay silent for 240ms (absorbs all inertia tails)
+      if (wheelIdleTimerRef.current !== null) {
+        window.clearTimeout(wheelIdleTimerRef.current);
+      }
+      wheelIdleTimerRef.current = window.setTimeout(() => {
+        wheelLockedRef.current = false;
+        wheelIdleTimerRef.current = null;
+      }, 240);
+
+      if (Math.abs(e.deltaY) < 18) return;
+      if (wheelLockedRef.current) return;
       const now = Date.now();
-      if (now - lastWheelRef.current < 260) return;
-      lastWheelRef.current = now;
+      if (now - lastWheelStepRef.current < 380) return;
+
+      wheelLockedRef.current = true;
+      lastWheelStepRef.current = now;
       stepQuote(e.deltaY > 0 ? 1 : -1);
     };
     node.addEventListener('wheel', onWheel, { passive: false });
-    return () => node.removeEventListener('wheel', onWheel);
+    return () => {
+      node.removeEventListener('wheel', onWheel);
+      if (wheelIdleTimerRef.current !== null) {
+        window.clearTimeout(wheelIdleTimerRef.current);
+        wheelIdleTimerRef.current = null;
+      }
+      wheelLockedRef.current = false;
+    };
   }, [viewMode, stepQuote]);
 
   useEffect(() => {
@@ -279,9 +307,18 @@ export const FeedView: React.FC<FeedViewProps> = ({
   };
 
   const handleHide = (quote: QuoteItem) => {
-    onHideQuote(quote.id);
+    const hiddenId = quote.id;
+    const previousIndex = activeIndex;
+    onHideQuote(hiddenId);
     setActiveIndex((prev) => Math.max(0, prev >= orderedQuotes.length - 1 ? prev - 1 : prev));
-    onToast('تم إخفاء هذه الرسالة من قائمتك');
+    onToast('تم إخفاء الرسالة', {
+      actionLabel: 'تراجع',
+      durationMs: 5000,
+      onAction: () => {
+        onUnhideQuote(hiddenId);
+        setActiveIndex(previousIndex);
+      },
+    });
   };
 
   const weekDaysStrip = useMemo(() => {
@@ -465,6 +502,16 @@ export const FeedView: React.FC<FeedViewProps> = ({
                 )}
               </div>
               <div className="flex items-center gap-2 shrink-0">
+                <button
+                  type="button"
+                  onClick={() => handleHide(currentQuote)}
+                  title="إخفاء هذه الرسالة"
+                  aria-label="إخفاء هذه الرسالة"
+                  className="flex items-center gap-1 text-[11px] text-ink-faint hover:text-ink transition-colors cursor-pointer"
+                >
+                  <EyeOff className="w-3.5 h-3.5" />
+                  <span>إخفاء</span>
+                </button>
                 {unseenInCategoryCount === 0 && (
                   <button
                     type="button"
@@ -478,9 +525,6 @@ export const FeedView: React.FC<FeedViewProps> = ({
                     <RotateCcw className="w-3.5 h-3.5" />
                   </button>
                 )}
-                <span className="tabular-nums text-ink-2 font-medium">
-                  {String(activeIndex + 1).padStart(2, '0')} / {String(orderedQuotes.length).padStart(2, '0')}
-                </span>
               </div>
             </div>
 
@@ -754,14 +798,10 @@ export const FeedView: React.FC<FeedViewProps> = ({
             </div>
 
             {/* Quiet Editorial Companion Column */}
-            <div className="flex flex-col gap-5 max-w-[360px]">
-              <div className="flex flex-col gap-2.5">
-                <div className="flex items-center justify-between gap-2 text-xs text-ink-muted tabular-nums">
+            <div className="flex flex-col justify-center gap-3.5 lg:gap-4 max-w-[360px] min-h-0 max-h-full py-1">
+              <div className="flex flex-col gap-1.5 lg:gap-2">
+                <div className="flex items-center justify-between gap-2 text-xs text-ink-muted">
                   <div className="flex items-center gap-2">
-                    <span className="font-medium text-ink-2">
-                      {String(activeIndex + 1).padStart(2, '0')} / {String(orderedQuotes.length).padStart(2, '0')}
-                    </span>
-                    <span aria-hidden="true">·</span>
                     <span className="text-brass font-semibold">{currentQuote.category}</span>
                     {currentQuote.id === dailyQuote.id && (
                       <>
@@ -782,7 +822,7 @@ export const FeedView: React.FC<FeedViewProps> = ({
                   </button>
                 </div>
 
-                <h1 className="font-display text-[32px] font-bold text-ink leading-tight">
+                <h1 className="font-display text-[clamp(24px,4.2vh,32px)] font-bold text-ink leading-tight">
                   {currentQuote.title}
                 </h1>
 
@@ -798,10 +838,10 @@ export const FeedView: React.FC<FeedViewProps> = ({
                 </p>
               </div>
 
-              <div className="h-[1px] bg-brass/25" />
+              <div className="h-[1px] bg-brass/25 shrink-0" />
 
               {/* Personal Reflection Note */}
-              <div className="flex flex-col gap-2.5">
+              <div className="flex flex-col gap-2">
                 <label
                   htmlFor="desktop-reflection-input"
                   className="text-xs font-semibold text-ink-2"
@@ -811,11 +851,11 @@ export const FeedView: React.FC<FeedViewProps> = ({
 
                 <textarea
                   id="desktop-reflection-input"
-                  rows={3}
+                  rows={2}
                   value={noteDraft}
                   onChange={(e) => setNoteDraft(e.target.value)}
                   placeholder="سجّل فكرة أو ملاحظة استوقفتك في هذه الرسالة..."
-                  className="w-full bg-ivory border border-ink/[0.12] focus:border-brass rounded-xl p-3.5 text-sm text-ink placeholder:text-ink-faint outline-none resize-none transition-colors"
+                  className="w-full min-h-[68px] max-h-[108px] bg-ivory border border-ink/[0.12] focus:border-brass rounded-xl p-3 text-sm text-ink placeholder:text-ink-faint outline-none resize-none transition-colors"
                 />
 
                 <div className="flex items-center justify-between gap-3">
@@ -845,7 +885,7 @@ export const FeedView: React.FC<FeedViewProps> = ({
                 </div>
               </div>
 
-              <div className="pt-3 border-t border-ink/[0.08] flex items-center justify-between text-[11px] text-ink-muted">
+              <div className="pt-2.5 border-t border-ink/[0.08] flex items-center justify-between gap-2 text-[11px] leading-snug text-ink-muted shrink-0">
                 <span>مرّر أو استخدم الأسهم للتنقل بين الرسائل</span>
                 {currentQuote.id !== dailyQuote.id && selectedCategory === 'الكل' && !searchQuery ? (
                   <button

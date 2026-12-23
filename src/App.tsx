@@ -40,13 +40,32 @@ export function App() {
   const pwa = usePWAInstall();
   const { theme, setTheme, toggleTheme } = useTheme();
 
-  const showToast = useCallback((message: string) => {
-    const id = Date.now() + Math.floor(Math.random() * 1000);
-    setToasts((prev) => [...prev, { id, message }]);
-    setTimeout(() => {
-      setToasts((prev) => prev.filter((t) => t.id !== id));
-    }, 2600);
+  const dismissToast = useCallback((id: number) => {
+    setToasts((prev) => prev.filter((t) => t.id !== id));
   }, []);
+
+  const showToast = useCallback(
+    (
+      message: string,
+      options?: { actionLabel?: string; onAction?: () => void; durationMs?: number }
+    ) => {
+      const id = Date.now() + Math.floor(Math.random() * 1000);
+      setToasts((prev) => [
+        ...prev,
+        {
+          id,
+          message,
+          actionLabel: options?.actionLabel,
+          onAction: options?.onAction,
+        },
+      ]);
+      const delay = options?.durationMs ?? (options?.actionLabel ? 5000 : 2600);
+      setTimeout(() => {
+        setToasts((prev) => prev.filter((t) => t.id !== id));
+      }, delay);
+    },
+    []
+  );
 
   // Smart multi-reminder scheduler (runs while app is active in browser/PWA)
   useEffect(() => {
@@ -180,6 +199,7 @@ export function App() {
             hiddenQuoteIds={storage.hiddenQuoteIds}
             onMarkSeen={storage.markQuoteSeen}
             onHideQuote={storage.hideQuote}
+            onUnhideQuote={storage.unhideQuote}
             onResetSeenCycle={storage.resetSeenCycle}
             visitedDays={storage.visitedDays}
             onToast={showToast}
@@ -311,7 +331,7 @@ export function App() {
         onClose={() => setFocusQuote(null)}
       />
 
-      <ToastContainer toasts={toasts} />
+      <ToastContainer toasts={toasts} onDismiss={dismissToast} />
     </div>
   );
 }

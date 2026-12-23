@@ -27,23 +27,41 @@ import { QuotePrintCard } from './QuotePrintCard';
 export interface ToastItem {
   id: number;
   message: string;
+  actionLabel?: string;
+  onAction?: () => void;
 }
 
-export const ToastContainer: React.FC<{ toasts: ToastItem[] }> = ({ toasts }) => {
+export const ToastContainer: React.FC<{
+  toasts: ToastItem[];
+  onDismiss?: (id: number) => void;
+}> = ({ toasts, onDismiss }) => {
   if (toasts.length === 0) return null;
   return (
     <div
       aria-live="polite"
-      className="fixed left-1/2 -translate-x-1/2 z-[100] flex flex-col gap-2 w-[90%] max-w-xs pointer-events-none"
-      style={{ bottom: 'calc(env(safe-area-inset-bottom, 0px) + 74px)' }}
+      className="fixed left-1/2 -translate-x-1/2 bottom-[calc(env(safe-area-inset-bottom,0px)+74px)] md:left-6 md:translate-x-0 md:bottom-6 z-[100] flex flex-col gap-2 w-[92%] max-w-sm pointer-events-none"
     >
       {toasts.map((t) => (
         <div
           key={t.id}
-          className="bg-cta-bg text-cta-fg px-4 py-2.5 rounded-lg text-xs font-semibold shadow-xl flex items-center justify-center gap-2 text-center border border-ink/10"
+          className="pointer-events-auto bg-cta-bg text-cta-fg px-4 py-2.5 rounded-lg text-xs font-semibold shadow-xl flex items-center justify-between gap-3 border border-ink/10"
         >
-          <Check className="w-3.5 h-3.5 shrink-0 text-brass-light" strokeWidth={2.5} />
-          <span>{t.message}</span>
+          <div className="flex items-center gap-2 min-w-0">
+            <Check className="w-3.5 h-3.5 shrink-0 text-brass-light" strokeWidth={2.5} />
+            <span className="truncate">{t.message}</span>
+          </div>
+          {t.actionLabel && t.onAction && (
+            <button
+              type="button"
+              onClick={() => {
+                t.onAction?.();
+                onDismiss?.(t.id);
+              }}
+              className="shrink-0 px-2.5 py-1 rounded-md bg-cta-fg/15 hover:bg-cta-fg/25 text-cta-fg text-[11px] font-bold transition-colors cursor-pointer whitespace-nowrap"
+            >
+              {t.actionLabel}
+            </button>
+          )}
         </div>
       ))}
     </div>
