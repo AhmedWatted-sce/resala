@@ -97,12 +97,12 @@ export const ReminderModal: React.FC<ReminderModalProps> = ({
 
   return (
     <div
-      className="fixed inset-0 z-50 bg-scrim backdrop-blur-[2px] flex items-center justify-center p-4"
+      className="fixed inset-0 z-50 bg-scrim backdrop-blur-[1px] flex items-center justify-center p-4"
       onClick={(e) => {
         if (e.target === e.currentTarget) onClose();
       }}
     >
-      <div className="bg-ivory border border-brass/25 rounded-2xl p-6 w-full max-w-sm relative text-center shadow-2xl">
+      <div className="bg-ivory border border-line rounded-2xl p-6 w-full max-w-sm relative text-center shadow-[var(--shadow-dialog)]">
         <button
           type="button"
           onClick={onClose}
@@ -112,7 +112,7 @@ export const ReminderModal: React.FC<ReminderModalProps> = ({
           <X className="w-4 h-4" />
         </button>
 
-        <div className="w-11 h-11 rounded-xl bg-canvas border border-brass/30 text-brass flex items-center justify-center mx-auto mb-3">
+        <div className="w-11 h-11 rounded-xl bg-canvas border border-brass/30 text-brass-text flex items-center justify-center mx-auto mb-3">
           <Bell className="w-5 h-5" strokeWidth={1.75} />
         </div>
 
@@ -127,7 +127,7 @@ export const ReminderModal: React.FC<ReminderModalProps> = ({
           type="time"
           value={chosenTime}
           onChange={(e) => setChosenTime(e.target.value)}
-          className="w-full bg-canvas border border-ink/[0.12] rounded-xl py-3 px-4 text-center text-xl font-semibold text-ink tabular-nums mb-4 focus:border-brass outline-none"
+          className="w-full bg-canvas border border-line rounded-xl py-3 px-4 text-center text-xl font-semibold text-ink tabular-nums mb-4 focus:border-brass focus:shadow-[0_0_0_3px_color-mix(in_srgb,var(--brass)_14%,transparent)] outline-none"
         />
 
         <div className="flex flex-col gap-2">
@@ -145,7 +145,7 @@ export const ReminderModal: React.FC<ReminderModalProps> = ({
                 onClose();
                 onOpenSettings();
               }}
-              className="w-full min-h-[38px] py-2 px-4 rounded-lg text-brass hover:bg-canvas font-medium text-xs transition-colors cursor-pointer"
+              className="w-full min-h-[38px] py-2 px-4 rounded-lg text-brass-text hover:bg-canvas font-medium text-xs transition-colors cursor-pointer"
             >
               إدارة تذكيرات متعددة وجدولتها
             </button>
@@ -241,12 +241,12 @@ export const ShareSheetModal: React.FC<ShareSheetModalProps> = ({
 
   return (
     <div
-      className="fixed inset-0 z-50 bg-scrim backdrop-blur-[2px] flex items-end sm:items-center justify-center sm:p-4"
+      className="fixed inset-0 z-50 bg-scrim backdrop-blur-[1px] flex items-end sm:items-center justify-center sm:p-4"
       onClick={(e) => {
         if (e.target === e.currentTarget) onClose();
       }}
     >
-      <div className="bg-ivory border border-brass/25 rounded-t-2xl sm:rounded-2xl p-6 w-full max-w-md pb-safe sm:pb-6 relative shadow-2xl">
+      <div className="bg-ivory border border-line rounded-t-2xl sm:rounded-2xl p-6 w-full max-w-md pb-safe sm:pb-6 relative shadow-[var(--shadow-dialog)]">
         <div className="w-10 h-1 bg-ink/15 rounded-full mx-auto mb-4 sm:hidden" />
         <button
           type="button"
@@ -280,7 +280,7 @@ export const ShareSheetModal: React.FC<ShareSheetModalProps> = ({
             onClick={handleNativeShare}
             className="flex flex-col items-center gap-2 py-2 px-1 rounded-lg hover:bg-canvas transition-colors cursor-pointer min-h-[44px]"
           >
-            <span className="w-11 h-11 rounded-xl bg-canvas border border-brass/30 text-brass flex items-center justify-center">
+            <span className="w-11 h-11 rounded-xl bg-canvas border border-brass/30 text-brass-text flex items-center justify-center">
               <Share2 className="w-5 h-5" strokeWidth={1.8} />
             </span>
             <span className="text-[11px] font-medium text-ink whitespace-nowrap">مشاركة</span>
@@ -291,7 +291,7 @@ export const ShareSheetModal: React.FC<ShareSheetModalProps> = ({
             onClick={handleCopyText}
             className="flex flex-col items-center gap-2 py-2 px-1 rounded-lg hover:bg-canvas transition-colors cursor-pointer min-h-[44px]"
           >
-            <span className="w-11 h-11 rounded-xl bg-canvas border border-brass/30 text-brass flex items-center justify-center">
+            <span className="w-11 h-11 rounded-xl bg-canvas border border-brass/30 text-brass-text flex items-center justify-center">
               <Copy className="w-5 h-5" strokeWidth={1.8} />
             </span>
             <span className="text-[11px] font-medium text-ink whitespace-nowrap">نسخ النص</span>
@@ -368,15 +368,15 @@ export const FolderAssignModal: React.FC<FolderAssignModalProps> = ({
 
   return (
     <div
-      className="fixed inset-0 z-50 bg-scrim backdrop-blur-[2px] flex items-end sm:items-center justify-center sm:p-4"
+      className="fixed inset-0 z-50 bg-scrim backdrop-blur-[1px] flex items-end sm:items-center justify-center sm:p-4"
       onClick={(e) => {
         if (e.target === e.currentTarget) onClose();
       }}
     >
-      <div className="bg-ivory border border-brass/25 rounded-t-2xl sm:rounded-2xl p-5 w-full max-w-sm pb-safe sm:pb-5 relative shadow-2xl">
+      <div className="bg-ivory border border-line rounded-t-2xl sm:rounded-2xl p-5 w-full max-w-sm pb-safe sm:pb-5 relative shadow-[var(--shadow-dialog)]">
         <div className="flex items-center justify-between mb-4">
           <div className="flex items-center gap-2">
-            <FolderPlus className="w-5 h-5 text-brass" strokeWidth={1.8} />
+            <FolderPlus className="w-5 h-5 text-brass-text" strokeWidth={1.8} />
             <h3 className="font-display text-2xl font-bold text-ink">
               حفظ في مجلد
             </h3>
@@ -407,7 +407,7 @@ export const FolderAssignModal: React.FC<FolderAssignModalProps> = ({
                   className={`flex items-center justify-between px-3.5 py-2.5 rounded-xl border text-sm transition-colors cursor-pointer min-h-[44px] ${
                     checked
                       ? 'bg-canvas border-brass text-ink font-semibold'
-                      : 'bg-transparent border-ink/[0.09] text-ink-2 hover:bg-canvas/50'
+                      : 'bg-transparent border-line text-ink-2 hover:bg-canvas/50'
                   }`}
                 >
                   <span className="flex items-center gap-2.5 truncate">
@@ -417,20 +417,20 @@ export const FolderAssignModal: React.FC<FolderAssignModalProps> = ({
                     />
                     <span className="truncate">{folder.name}</span>
                   </span>
-                  {checked && <Check className="w-4 h-4 text-brass shrink-0" />}
+                  {checked && <Check className="w-4 h-4 text-brass-text shrink-0" />}
                 </button>
               );
             })
           )}
         </div>
 
-        <form onSubmit={handleQuickCreate} className="flex items-center gap-2 pt-3 border-t border-ink/[0.09]">
+        <form onSubmit={handleQuickCreate} className="flex items-center gap-2 pt-3 border-t border-line">
           <input
             type="text"
             value={newName}
             onChange={(e) => setNewName(e.target.value)}
             placeholder="اسم مجلد جديد..."
-            className="flex-1 bg-canvas border border-ink/[0.12] focus:border-brass rounded-lg px-3 py-2 text-xs text-ink outline-none min-h-[40px]"
+            className="flex-1 bg-canvas border border-line focus:border-brass focus:shadow-[0_0_0_3px_color-mix(in_srgb,var(--brass)_14%,transparent)] rounded-lg px-3 py-2 text-xs text-ink outline-none min-h-[40px]"
           />
           <button
             type="submit"
@@ -452,12 +452,12 @@ export const IOSInstallModal: React.FC<{ open: boolean; onClose: () => void }> =
   if (!open) return null;
   return (
     <div
-      className="fixed inset-0 z-50 bg-scrim backdrop-blur-[2px] flex items-center justify-center p-4"
+      className="fixed inset-0 z-50 bg-scrim backdrop-blur-[1px] flex items-center justify-center p-4"
       onClick={(e) => {
         if (e.target === e.currentTarget) onClose();
       }}
     >
-      <div className="bg-ivory border border-brass/25 rounded-2xl p-6 w-full max-w-sm relative text-right shadow-2xl">
+      <div className="bg-ivory border border-line rounded-2xl p-6 w-full max-w-sm relative text-right shadow-[var(--shadow-dialog)]">
         <button
           type="button"
           onClick={onClose}
@@ -527,7 +527,7 @@ export const ContemplationModal: React.FC<ContemplationModalProps> = ({ quote, o
   return (
     <div className="fixed inset-0 z-50 bg-stationery flex flex-col items-center justify-between p-4 pt-safe pb-safe sm:p-8">
       <div className="w-full max-w-md flex items-center justify-between pt-2 text-xs text-ink-soft">
-        <span>تأمل هادئ · <span className="text-brass font-semibold">{quote.category}</span></span>
+        <span>تأمل هادئ · <span className="text-brass-text font-semibold">{quote.category}</span></span>
         <button
           type="button"
           onClick={onClose}
@@ -539,12 +539,12 @@ export const ContemplationModal: React.FC<ContemplationModalProps> = ({ quote, o
       </div>
 
       <div className="flex-1 min-h-0 w-full max-w-md flex items-center justify-center py-4">
-        <div className="max-h-full max-w-full h-full p-2 bg-ivory rounded-2xl border border-ink/[0.08] print-elevation flex items-center justify-center">
+        <div className="max-h-full max-w-full h-full p-2 bg-ivory rounded-2xl border border-line print-elevation flex items-center justify-center">
           <QuotePrintCard quote={quote} variant="hero" />
         </div>
       </div>
 
-      <div className="w-full max-w-md flex items-center justify-between border-t border-ink/[0.1] pt-3 pb-2">
+      <div className="w-full max-w-md flex items-center justify-between border-t border-line pt-3 pb-2">
         <span className="text-sm text-ink font-semibold tabular-nums">
           {secondsLeft > 0 ? `${mins}:${secs}` : 'اكتملت دقيقة التأمل'}
         </span>

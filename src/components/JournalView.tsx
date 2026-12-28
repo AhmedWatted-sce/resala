@@ -183,7 +183,7 @@ export const JournalView: React.FC<JournalViewProps> = ({
 
     return (
       <section className="max-w-md w-full mx-auto min-h-[80dvh] flex flex-col items-center justify-center px-6 mobile-page-padding text-center">
-        <div className="w-14 h-14 rounded-2xl bg-ivory border border-brass/35 text-brass flex items-center justify-center mb-5 print-elevation">
+        <div className="w-14 h-14 rounded-2xl bg-ivory border border-brass/35 text-brass-text flex items-center justify-center mb-5 print-elevation">
           <Lock className="w-6 h-6" strokeWidth={1.7} />
         </div>
         <h1 className="font-display text-3xl font-bold text-ink mb-2">
@@ -204,7 +204,7 @@ export const JournalView: React.FC<JournalViewProps> = ({
               setPinError(false);
             }}
             placeholder="••••"
-            className="w-full bg-ivory border border-ink/[0.15] focus:border-brass rounded-xl py-3.5 text-center text-2xl tracking-[0.4em] font-semibold text-ink outline-none"
+            className="w-full bg-ivory border border-line-strong focus:border-brass focus:shadow-[0_0_0_3px_color-mix(in_srgb,var(--brass)_14%,transparent)] rounded-xl py-3.5 text-center text-2xl tracking-[0.4em] font-semibold text-ink outline-none"
           />
           {pinError && (
             <p className="text-xs text-crimson font-medium">الرمز غير صحيح، حاول مجدداً</p>
@@ -321,9 +321,9 @@ export const JournalView: React.FC<JournalViewProps> = ({
   return (
     <section className="max-w-4xl w-full mx-auto mobile-page-padding md:pt-8 md:pb-12 px-4 md:px-10">
       {/* Header */}
-      <div className="flex flex-wrap items-end justify-between gap-4 mb-6 pb-4 border-b border-ink/[0.09]">
+      <div className="flex flex-wrap items-end justify-between gap-4 mb-6 pb-4 border-b border-line">
         <div>
-          <h1 className="font-display text-3xl font-bold text-ink leading-tight">
+          <h1 className="font-display text-3xl font-bold text-ink leading-[1.35]">
             تأملاتي
           </h1>
           <p className="text-xs text-ink-soft mt-1">
@@ -338,7 +338,7 @@ export const JournalView: React.FC<JournalViewProps> = ({
               onClick={onLockSession}
               aria-label="قفل الدفتر الآن"
               title="قفل الآن"
-              className="w-10 h-10 rounded-lg bg-ivory border border-ink/[0.12] hover:border-brass text-ink-2 hover:text-ink flex items-center justify-center cursor-pointer"
+              className="w-10 h-10 rounded-lg bg-ivory border border-line hover:border-brass text-ink-2 hover:text-ink flex items-center justify-center cursor-pointer"
             >
               <Lock className="w-4 h-4" strokeWidth={1.8} />
             </button>
@@ -346,7 +346,7 @@ export const JournalView: React.FC<JournalViewProps> = ({
           <button
             type="button"
             onClick={() => openNewEntry()}
-            className="flex items-center gap-1.5 px-4 py-2.5 rounded-lg bg-cta-bg hover:bg-cta-hover text-cta-fg text-xs font-semibold min-h-[40px] cursor-pointer"
+            className="flex items-center gap-1.5 px-4 py-2.5 rounded-lg bg-cta-bg hover:bg-cta-hover text-cta-fg shadow-[var(--shadow-xs)] hover:shadow-[var(--shadow-sm)] transition-all duration-150 text-xs font-semibold min-h-[40px] cursor-pointer"
           >
             <Plus className="w-4 h-4" />
             <span>خاطرة جديدة</span>
@@ -355,13 +355,13 @@ export const JournalView: React.FC<JournalViewProps> = ({
       </div>
 
       {/* Calm Monthly Summary Strip (Unboxed, zero mood metrics) */}
-      <div className="pb-6 mb-6 border-b border-ink/[0.09]">
+      <div className="pb-6 mb-6 border-b border-line">
         <div className="flex items-center justify-between mb-3">
           <span className="text-xs font-semibold text-ink-2">
             ملخص شهر {currentMonthLabel}
           </span>
           {monthlySummary.topCategory && (
-            <span className="text-xs text-brass font-medium">
+            <span className="text-xs text-brass-text font-medium">
               الأكثر قراءة: {monthlySummary.topCategory}
             </span>
           )}
@@ -369,25 +369,25 @@ export const JournalView: React.FC<JournalViewProps> = ({
         <div className="grid grid-cols-4 gap-3 sm:gap-4">
           <div className="flex flex-col justify-between gap-1 min-w-0">
             <div className="text-[11px] leading-tight text-ink-muted">أيام المتابعة</div>
-            <div className="font-display text-3xl font-bold text-ink tabular-nums leading-none">
+            <div className="font-display text-3xl font-bold text-ink tabular-nums leading-[1.2]">
               {streakCount}
             </div>
           </div>
           <div className="flex flex-col justify-between gap-1 min-w-0">
             <div className="text-[11px] leading-tight text-ink-muted">حضور الشهر</div>
-            <div className="font-display text-3xl font-bold text-ink tabular-nums leading-none">
+            <div className="font-display text-3xl font-bold text-ink tabular-nums leading-[1.2]">
               {monthlySummary.activeDaysCount}
             </div>
           </div>
           <div className="flex flex-col justify-between gap-1 min-w-0">
             <div className="text-[11px] leading-tight text-ink-muted">خواطر الشهر</div>
-            <div className="font-display text-3xl font-bold text-brass tabular-nums leading-none">
+            <div className="font-display text-3xl font-bold text-brass-text tabular-nums leading-[1.2]">
               {monthlySummary.journalCount}
             </div>
           </div>
           <div className="flex flex-col justify-between gap-1 min-w-0">
             <div className="text-[11px] leading-tight text-ink-muted">محفوظات</div>
-            <div className="font-display text-3xl font-bold text-ink tabular-nums leading-none">
+            <div className="font-display text-3xl font-bold text-ink tabular-nums leading-[1.2]">
               {monthlySummary.savedCount + monthlySummary.creationsCount}
             </div>
           </div>
@@ -395,7 +395,7 @@ export const JournalView: React.FC<JournalViewProps> = ({
       </div>
 
       {/* Inner Tabs */}
-      <div className="flex items-center gap-6 border-b border-ink/[0.09] mb-6 overflow-x-auto no-scrollbar">
+      <div className="flex items-center gap-6 border-b border-line mb-6 overflow-x-auto no-scrollbar">
         <button
           type="button"
           onClick={() => setSubTab('entries')}
@@ -446,7 +446,7 @@ export const JournalView: React.FC<JournalViewProps> = ({
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               placeholder="ابحث داخل خواطرك..."
-              className="w-full bg-ivory border border-ink/[0.12] focus:border-brass rounded-lg py-2.5 pr-10 pl-8 text-sm text-ink placeholder:text-ink-faint outline-none"
+              className="w-full bg-ivory border border-line focus:border-brass focus:shadow-[0_0_0_3px_color-mix(in_srgb,var(--brass)_14%,transparent)] rounded-lg py-2.5 pr-10 pl-8 text-sm text-ink placeholder:text-ink-faint outline-none"
             />
             {searchQuery && (
               <button
@@ -461,7 +461,7 @@ export const JournalView: React.FC<JournalViewProps> = ({
           </div>
 
           {sortedEntries.length === 0 ? (
-            <div className="py-16 text-center text-ink-muted">
+            <div className="py-12 text-center text-ink-muted">
               <BookOpen className="w-8 h-8 mx-auto mb-3 text-brass/60" strokeWidth={1.5} />
               <p className="text-sm font-semibold text-ink mb-1">
                 {journalEntries.length === 0 ? 'دفترك بانتظار أول خاطرة' : 'لا توجد خواطر مطابقة'}
@@ -480,7 +480,7 @@ export const JournalView: React.FC<JournalViewProps> = ({
               )}
             </div>
           ) : (
-            <div className="flex flex-col divide-y divide-ink/[0.08]">
+            <div className="flex flex-col divide-y divide-line">
               {sortedEntries.map((entry) => {
                 const quote = entry.linkedQuoteId
                   ? QUOTES_DATA.find((q) => q.id === entry.linkedQuoteId)
@@ -492,7 +492,7 @@ export const JournalView: React.FC<JournalViewProps> = ({
                 return (
                   <article key={entry.id} className="py-4 flex gap-4 items-start">
                     {quote && (
-                      <div className="w-12 h-16 shrink-0 rounded-md overflow-hidden border border-ink/[0.1] bg-ivory">
+                      <div className="w-12 h-16 shrink-0 rounded-md overflow-hidden border border-line bg-ivory">
                         <QuotePrintCard quote={quote} variant="mini" />
                       </div>
                     )}
@@ -510,7 +510,7 @@ export const JournalView: React.FC<JournalViewProps> = ({
                             {quote && (
                               <>
                                 <span aria-hidden="true"> · </span>
-                                <span className="text-brass">{quote.category}</span>
+                                <span className="text-brass-text">{quote.category}</span>
                               </>
                             )}
                           </div>
@@ -550,7 +550,7 @@ export const JournalView: React.FC<JournalViewProps> = ({
                               key={idx}
                               src={src}
                               alt={`مرفق ${idx + 1}`}
-                              className="w-16 h-16 rounded-lg object-cover border border-ink/[0.1]"
+                              className="w-16 h-16 rounded-lg object-cover border border-line"
                             />
                           ))}
                         </div>
@@ -567,7 +567,7 @@ export const JournalView: React.FC<JournalViewProps> = ({
       {/* TAB: CALENDAR VIEW */}
       {subTab === 'calendar' && (
         <div className="flex flex-col gap-6">
-          <div className="bg-ivory border border-ink/[0.09] rounded-2xl p-4 sm:p-6">
+          <div className="bg-ivory border border-line rounded-2xl p-4 sm:p-6">
             <div className="flex items-center justify-between mb-5">
               <button
                 type="button"
@@ -649,7 +649,7 @@ export const JournalView: React.FC<JournalViewProps> = ({
               <button
                 type="button"
                 onClick={() => openNewEntry(selectedDayKey)}
-                className="text-xs font-semibold text-brass hover:underline cursor-pointer"
+                className="text-xs font-semibold text-brass-text hover:underline cursor-pointer"
               >
                 + إضافة خاطرة لهذا اليوم
               </button>
@@ -663,7 +663,7 @@ export const JournalView: React.FC<JournalViewProps> = ({
                 {selectedDayEntries.map((e) => (
                   <div
                     key={e.id}
-                    className="bg-ivory border border-ink/[0.09] rounded-xl p-4"
+                    className="bg-ivory border border-line rounded-xl p-4"
                   >
                     {e.title && (
                       <div className="text-sm font-bold text-ink mb-1">{e.title}</div>
@@ -682,7 +682,7 @@ export const JournalView: React.FC<JournalViewProps> = ({
       {/* TAB: TIME CAPSULES (رسالة إلى نفسي) */}
       {subTab === 'capsules' && (
         <div className="flex flex-col gap-5">
-          <div className="flex items-center justify-between bg-ivory border border-brass/25 rounded-2xl p-4 sm:p-5 gap-3">
+          <div className="flex items-center justify-between bg-ivory border border-line rounded-2xl p-4 sm:p-5 gap-3">
             <div>
               <h2 className="font-display text-xl font-bold text-ink">
                 رسالة إلى نفسي المستقبلية
@@ -702,7 +702,7 @@ export const JournalView: React.FC<JournalViewProps> = ({
           </div>
 
           {timeCapsules.length === 0 ? (
-            <div className="py-16 text-center text-ink-muted">
+            <div className="py-12 text-center text-ink-muted">
               <Mail className="w-8 h-8 mx-auto mb-3 text-brass/60" strokeWidth={1.5} />
               <p className="text-sm font-semibold text-ink mb-1">لا توجد رسائل مختومة بعد</p>
               <p className="text-xs">جرّب كتابة رسالة قصيرة لتقرأها بعد شهر أو سنة</p>
@@ -718,7 +718,7 @@ export const JournalView: React.FC<JournalViewProps> = ({
                     className={`rounded-2xl p-5 border flex flex-col gap-3 ${
                       unlocked
                         ? 'bg-ivory border-brass/50 print-elevation'
-                        : 'bg-linen/75 border-ink/[0.1]'
+                        : 'bg-linen/75 border-line'
                     }`}
                   >
                     <div className="flex items-start justify-between gap-2">
@@ -727,7 +727,7 @@ export const JournalView: React.FC<JournalViewProps> = ({
                           className={`w-10 h-10 rounded-xl flex items-center justify-center shrink-0 ${
                             unlocked
                               ? 'bg-cta-bg text-cta-fg'
-                              : 'bg-ivory text-brass border border-brass/30'
+                              : 'bg-ivory text-brass-text border border-brass/30'
                           }`}
                         >
                           {unlocked ? <MailOpen className="w-4 h-4" /> : <Lock className="w-4 h-4" />}
@@ -780,14 +780,14 @@ export const JournalView: React.FC<JournalViewProps> = ({
       {/* Entry Editor Modal */}
       {editorOpen && (
         <div
-          className="fixed inset-0 z-50 bg-scrim backdrop-blur-[2px] flex items-end sm:items-center justify-center sm:p-4"
+          className="fixed inset-0 z-50 bg-scrim backdrop-blur-[1px] flex items-end sm:items-center justify-center sm:p-4"
           onClick={(e) => {
             if (e.target === e.currentTarget) setEditorOpen(false);
           }}
         >
           <form
             onSubmit={handleSaveEntry}
-            className="bg-ivory border border-brass/25 rounded-t-2xl sm:rounded-2xl p-5 sm:p-6 w-full max-w-lg pb-safe sm:pb-6 relative shadow-2xl flex flex-col gap-3.5 max-h-[90vh] overflow-y-auto"
+            className="bg-ivory border border-line rounded-t-2xl sm:rounded-2xl p-5 sm:p-6 w-full max-w-lg pb-safe sm:pb-6 relative shadow-[var(--shadow-dialog)] flex flex-col gap-3.5 max-h-[90vh] overflow-y-auto"
           >
             <div className="flex items-center justify-between">
               <h3 className="font-display text-2xl font-bold text-ink">
@@ -809,13 +809,13 @@ export const JournalView: React.FC<JournalViewProps> = ({
                 value={entryTitle}
                 onChange={(e) => setEntryTitle(e.target.value)}
                 placeholder="عنوان الخاطرة (اختياري)"
-                className="bg-canvas border border-ink/[0.12] focus:border-brass rounded-lg px-3.5 py-2.5 text-sm text-ink outline-none"
+                className="bg-canvas border border-line focus:border-brass focus:shadow-[0_0_0_3px_color-mix(in_srgb,var(--brass)_14%,transparent)] rounded-lg px-3.5 py-2.5 text-sm text-ink outline-none"
               />
               <input
                 type="date"
                 value={entryDate}
                 onChange={(e) => setEntryDate(e.target.value)}
-                className="bg-canvas border border-ink/[0.12] focus:border-brass rounded-lg px-3 py-2.5 text-xs text-ink tabular-nums outline-none"
+                className="bg-canvas border border-line focus:border-brass focus:shadow-[0_0_0_3px_color-mix(in_srgb,var(--brass)_14%,transparent)] rounded-lg px-3 py-2.5 text-xs text-ink tabular-nums outline-none"
               />
             </div>
 
@@ -824,7 +824,7 @@ export const JournalView: React.FC<JournalViewProps> = ({
               value={entryBody}
               onChange={(e) => setEntryBody(e.target.value)}
               placeholder="اكتب ما في ذهنك بحرية وخصوصية..."
-              className="w-full bg-canvas border border-ink/[0.12] focus:border-brass rounded-xl p-3.5 text-sm text-ink leading-relaxed outline-none resize-none"
+              className="w-full bg-canvas border border-line focus:border-brass focus:shadow-[0_0_0_3px_color-mix(in_srgb,var(--brass)_14%,transparent)] rounded-xl p-3.5 text-sm text-ink leading-relaxed outline-none resize-none"
             />
 
             {/* Attached photos */}
@@ -834,7 +834,7 @@ export const JournalView: React.FC<JournalViewProps> = ({
                   <img
                     src={src}
                     alt={`صورة ${idx + 1}`}
-                    className="w-full h-full object-cover rounded-lg border border-ink/[0.12]"
+                    className="w-full h-full object-cover rounded-lg border border-line"
                   />
                   <button
                     type="button"
@@ -847,7 +847,7 @@ export const JournalView: React.FC<JournalViewProps> = ({
                 </div>
               ))}
               {entryMedia.length < 4 && (
-                <label className="w-16 h-16 rounded-lg border border-dashed border-brass/50 bg-canvas/60 hover:bg-canvas text-brass flex flex-col items-center justify-center gap-0.5 cursor-pointer text-[10px]">
+                <label className="w-16 h-16 rounded-lg border border-dashed border-brass/50 bg-canvas/60 hover:bg-canvas text-brass-text flex flex-col items-center justify-center gap-0.5 cursor-pointer text-[10px]">
                   <ImagePlus className="w-4 h-4" />
                   <span>صورة</span>
                   <input
@@ -862,7 +862,7 @@ export const JournalView: React.FC<JournalViewProps> = ({
 
             <button
               type="submit"
-              className="w-full min-h-[44px] py-2.5 rounded-lg bg-cta-bg hover:bg-cta-hover text-cta-fg font-semibold text-sm cursor-pointer mt-1"
+              className="w-full min-h-[44px] py-2.5 rounded-lg bg-cta-bg hover:bg-cta-hover text-cta-fg shadow-[var(--shadow-xs)] hover:shadow-[var(--shadow-sm)] transition-all duration-150 font-semibold text-sm cursor-pointer mt-1"
             >
               {editingEntry ? 'حفظ التعديلات' : 'حفظ الخاطرة'}
             </button>
@@ -873,14 +873,14 @@ export const JournalView: React.FC<JournalViewProps> = ({
       {/* Time Capsule Composer Modal */}
       {capsuleComposerOpen && (
         <div
-          className="fixed inset-0 z-50 bg-scrim backdrop-blur-[2px] flex items-end sm:items-center justify-center sm:p-4"
+          className="fixed inset-0 z-50 bg-scrim backdrop-blur-[1px] flex items-end sm:items-center justify-center sm:p-4"
           onClick={(e) => {
             if (e.target === e.currentTarget) setCapsuleComposerOpen(false);
           }}
         >
           <form
             onSubmit={handleSaveCapsule}
-            className="bg-ivory border border-brass/25 rounded-t-2xl sm:rounded-2xl p-5 sm:p-6 w-full max-w-lg pb-safe sm:pb-6 shadow-2xl flex flex-col gap-3.5"
+            className="bg-ivory border border-line rounded-t-2xl sm:rounded-2xl p-5 sm:p-6 w-full max-w-lg pb-safe sm:pb-6 shadow-[var(--shadow-dialog)] flex flex-col gap-3.5"
           >
             <div className="flex items-center justify-between">
               <h3 className="font-display text-2xl font-bold text-ink">
@@ -901,7 +901,7 @@ export const JournalView: React.FC<JournalViewProps> = ({
               value={capsuleTitle}
               onChange={(e) => setCapsuleTitle(e.target.value)}
               placeholder="عنوان الرسالة (مثلاً: تذكير بعد عام)"
-              className="bg-canvas border border-ink/[0.12] focus:border-brass rounded-lg px-3.5 py-2.5 text-sm text-ink outline-none"
+              className="bg-canvas border border-line focus:border-brass focus:shadow-[0_0_0_3px_color-mix(in_srgb,var(--brass)_14%,transparent)] rounded-lg px-3.5 py-2.5 text-sm text-ink outline-none"
             />
 
             <textarea
@@ -909,7 +909,7 @@ export const JournalView: React.FC<JournalViewProps> = ({
               value={capsuleBody}
               onChange={(e) => setCapsuleBody(e.target.value)}
               placeholder="اكتب لنفسك المستقبلية ما تود أن تقرأه حين يفتح الظرف..."
-              className="w-full bg-canvas border border-ink/[0.12] focus:border-brass rounded-xl p-3.5 text-sm text-ink outline-none resize-none"
+              className="w-full bg-canvas border border-line focus:border-brass focus:shadow-[0_0_0_3px_color-mix(in_srgb,var(--brass)_14%,transparent)] rounded-xl p-3.5 text-sm text-ink outline-none resize-none"
             />
 
             <div className="flex flex-col gap-2">
@@ -930,7 +930,7 @@ export const JournalView: React.FC<JournalViewProps> = ({
                       className={`py-2 rounded-lg text-xs font-medium border cursor-pointer ${
                         capsuleDate === val
                           ? 'bg-cta-bg border-cta-bg text-cta-fg'
-                          : 'bg-canvas border-ink/[0.08] text-ink-2'
+                          : 'bg-canvas border-line text-ink-2'
                       }`}
                     >
                       {preset.label}
@@ -943,12 +943,12 @@ export const JournalView: React.FC<JournalViewProps> = ({
                 min={addDaysKey(1)}
                 value={capsuleDate}
                 onChange={(e) => setCapsuleDate(e.target.value)}
-                className="bg-canvas border border-ink/[0.12] rounded-lg px-3 py-2 text-xs text-ink tabular-nums outline-none"
+                className="bg-canvas border border-line rounded-lg px-3 py-2 text-xs text-ink tabular-nums outline-none"
               />
             </div>
 
             <div className="flex items-center gap-3">
-              <label className="flex items-center gap-1.5 px-3 py-2 rounded-lg border border-dashed border-brass/50 text-xs text-brass cursor-pointer">
+              <label className="flex items-center gap-1.5 px-3 py-2 rounded-lg border border-dashed border-brass/50 text-xs text-brass-text cursor-pointer">
                 <ImagePlus className="w-4 h-4" />
                 <span>{capsuleMedia ? 'تغيير الصورة' : 'إرفاق صورة'}</span>
                 <input
@@ -982,12 +982,12 @@ export const JournalView: React.FC<JournalViewProps> = ({
       {/* Unlocked Capsule Reader Modal */}
       {viewingCapsule && (
         <div
-          className="fixed inset-0 z-50 bg-scrim backdrop-blur-[2px] flex items-center justify-center p-4"
+          className="fixed inset-0 z-50 bg-scrim backdrop-blur-[1px] flex items-center justify-center p-4"
           onClick={(e) => {
             if (e.target === e.currentTarget) setViewingCapsule(null);
           }}
         >
-          <div className="bg-ivory border border-brass/35 rounded-2xl p-6 w-full max-w-md relative shadow-2xl">
+          <div className="bg-ivory border border-brass/35 rounded-2xl p-6 w-full max-w-md relative shadow-[var(--shadow-dialog)]">
             <button
               type="button"
               onClick={() => setViewingCapsule(null)}
@@ -996,7 +996,7 @@ export const JournalView: React.FC<JournalViewProps> = ({
             >
               <X className="w-4 h-4" />
             </button>
-            <div className="text-xs text-brass font-semibold mb-1">رسالة من الماضي</div>
+            <div className="text-xs text-brass-text font-semibold mb-1">رسالة من الماضي</div>
             <h3 className="font-display text-2xl font-bold text-ink mb-4">
               {viewingCapsule.title}
             </h3>
@@ -1004,13 +1004,13 @@ export const JournalView: React.FC<JournalViewProps> = ({
               <img
                 src={viewingCapsule.mediaDataUrl}
                 alt={viewingCapsule.title}
-                className="w-full max-h-56 object-cover rounded-xl mb-4 border border-ink/[0.08]"
+                className="w-full max-h-56 object-cover rounded-xl mb-4 border border-line"
               />
             )}
             <p className="text-sm text-ink-hover leading-[1.9] whitespace-pre-wrap mb-5">
               {viewingCapsule.body}
             </p>
-            <div className="text-[11px] text-ink-muted pt-3 border-t border-ink/[0.08] tabular-nums">
+            <div className="text-[11px] text-ink-muted pt-3 border-t border-line tabular-nums">
               كُتبت بتاريخ {viewingCapsule.createdAt.slice(0, 10)}
             </div>
           </div>

@@ -119,13 +119,13 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
 
   return (
     <div
-      className="fixed inset-0 z-50 bg-scrim backdrop-blur-[2px] flex items-end sm:items-center justify-center sm:p-4"
+      className="fixed inset-0 z-50 bg-scrim backdrop-blur-[1px] flex items-end sm:items-center justify-center sm:p-4"
       onClick={(e) => {
         if (e.target === e.currentTarget) onClose();
       }}
     >
-      <div className="bg-ivory border border-brass/25 rounded-t-2xl sm:rounded-2xl p-5 sm:p-6 w-full max-w-lg max-h-[88vh] overflow-y-auto pb-safe sm:pb-6 shadow-2xl flex flex-col gap-6">
-        <div className="flex items-center justify-between pb-3 border-b border-ink/[0.09]">
+      <div className="bg-ivory border border-line rounded-t-2xl sm:rounded-2xl p-5 sm:p-6 w-full max-w-lg max-h-[88vh] overflow-y-auto pb-safe sm:pb-6 shadow-[var(--shadow-dialog)] flex flex-col gap-6">
+        <div className="flex items-center justify-between pb-3 border-b border-line">
           <h2 className="font-display text-2xl font-bold text-ink">
             الإعدادات والخصوصية
           </h2>
@@ -143,9 +143,9 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
         <section className="flex flex-col gap-3">
           <div className="flex items-center gap-2 text-sm font-bold text-ink">
             {theme === 'dark' ? (
-              <Moon className="w-4 h-4 text-brass" />
+              <Moon className="w-4 h-4 text-brass-text" />
             ) : (
-              <Sun className="w-4 h-4 text-brass" />
+              <Sun className="w-4 h-4 text-brass-text" />
             )}
             <span>مظهر التطبيق</span>
           </div>
@@ -156,7 +156,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
               className={`flex items-center gap-3 p-3 rounded-xl border transition-all cursor-pointer text-right ${
                 theme === 'light'
                   ? 'border-brass bg-canvas shadow-sm'
-                  : 'border-ink/[0.1] bg-canvas/50 hover:border-brass/40'
+                  : 'border-line bg-canvas/50 hover:border-brass/40'
               }`}
             >
               <span className="w-9 h-9 rounded-lg bg-[#EFEBE2] border border-[#1B1917]/15 flex items-center justify-center shrink-0">
@@ -174,7 +174,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
               className={`flex items-center gap-3 p-3 rounded-xl border transition-all cursor-pointer text-right ${
                 theme === 'dark'
                   ? 'border-brass bg-canvas shadow-sm'
-                  : 'border-ink/[0.1] bg-canvas/50 hover:border-brass/40'
+                  : 'border-line bg-canvas/50 hover:border-brass/40'
               }`}
             >
               <span className="w-9 h-9 rounded-lg bg-[#0E0D0C] border border-[#C9A978]/40 flex items-center justify-center shrink-0">
@@ -189,9 +189,9 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
         </section>
 
         {/* Multi-Reminder Schedule */}
-        <section className="pt-4 border-t border-ink/[0.09] flex flex-col gap-3">
+        <section className="pt-4 border-t border-line flex flex-col gap-3">
           <div className="flex items-center gap-2 text-sm font-bold text-ink">
-            <Bell className="w-4 h-4 text-brass" />
+            <Bell className="w-4 h-4 text-brass-text" />
             <span>جدولة التذكيرات</span>
           </div>
           <p className="text-[11px] text-ink-muted leading-relaxed">
@@ -202,7 +202,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
             {reminderRules.map((rule) => (
               <div
                 key={rule.id}
-                className="flex items-center justify-between gap-2 p-3 rounded-xl bg-canvas border border-ink/[0.08]"
+                className="flex items-center justify-between gap-2 p-3 rounded-xl bg-canvas border border-line"
               >
                 <div className="min-w-0">
                   <div className="text-xs font-bold text-ink truncate">{rule.label}</div>
@@ -217,7 +217,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                     className={`px-2.5 py-1 rounded-md text-[11px] font-semibold cursor-pointer ${
                       rule.enabled
                         ? 'bg-cta-bg text-cta-fg'
-                        : 'bg-ivory text-ink-muted border border-ink/[0.1]'
+                        : 'bg-ivory text-ink-muted border border-line'
                     }`}
                   >
                     {rule.enabled ? 'مفعّل' : 'متوقف'}
@@ -243,19 +243,19 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
               value={remLabel}
               onChange={(e) => setRemLabel(e.target.value)}
               placeholder="اسم التذكير"
-              className="w-full min-w-0 bg-canvas border border-ink/[0.12] rounded-lg px-3 py-2 text-xs text-ink outline-none"
+              className="w-full min-w-0 bg-canvas border border-line rounded-lg px-3 py-2 text-xs text-ink outline-none"
             />
             <div className="grid grid-cols-[minmax(0,1fr)_minmax(0,1fr)_42px] gap-2">
               <input
                 type="time"
                 value={remTime}
                 onChange={(e) => setRemTime(e.target.value)}
-                className="w-full min-w-0 h-[38px] bg-canvas border border-ink/[0.12] rounded-lg px-2.5 text-xs text-ink tabular-nums outline-none"
+                className="w-full min-w-0 h-[38px] bg-canvas border border-line rounded-lg px-2.5 text-xs text-ink tabular-nums outline-none"
               />
               <select
                 value={remCategory}
                 onChange={(e) => setRemCategory(e.target.value as 'الكل' | QuoteCategory)}
-                className="w-full min-w-0 h-[38px] bg-canvas border border-ink/[0.12] rounded-lg px-2.5 text-xs text-ink outline-none"
+                className="w-full min-w-0 h-[38px] bg-canvas border border-line rounded-lg px-2.5 text-xs text-ink outline-none"
               >
                 {CATEGORIES.map((c) => (
                   <option key={c} value={c}>{c}</option>
@@ -264,7 +264,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
               <button
                 type="submit"
                 aria-label="إضافة تذكير"
-                className="h-[38px] rounded-lg bg-cta-bg hover:bg-cta-hover text-cta-fg flex items-center justify-center cursor-pointer"
+                className="h-[38px] rounded-lg bg-cta-bg hover:bg-cta-hover text-cta-fg shadow-[var(--shadow-xs)] hover:shadow-[var(--shadow-sm)] transition-all duration-150 flex items-center justify-center cursor-pointer"
               >
                 <Plus className="w-4 h-4" />
               </button>
@@ -273,9 +273,9 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
         </section>
 
         {/* Journal PIN Lock */}
-        <section className="pt-4 border-t border-ink/[0.09] flex flex-col gap-3">
+        <section className="pt-4 border-t border-line flex flex-col gap-3">
           <div className="flex items-center gap-2 text-sm font-bold text-ink">
-            <Lock className="w-4 h-4 text-brass" />
+            <Lock className="w-4 h-4 text-brass-text" />
             <span>قفل دفتر تأملاتي</span>
           </div>
           <p className="text-[11px] text-ink-muted leading-relaxed">
@@ -302,11 +302,11 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                 value={pinDraft}
                 onChange={(e) => setPinDraft(e.target.value.replace(/\D/g, ''))}
                 placeholder="اختر رمزاً (4–6 أرقام)"
-                className="flex-1 min-w-0 bg-canvas border border-ink/[0.12] rounded-lg px-3 py-2 text-xs text-ink outline-none"
+                className="flex-1 min-w-0 bg-canvas border border-line rounded-lg px-3 py-2 text-xs text-ink outline-none"
               />
               <button
                 type="submit"
-                className="px-4 py-2 rounded-lg bg-cta-bg hover:bg-cta-hover text-cta-fg text-xs font-semibold shrink-0 cursor-pointer"
+                className="px-4 py-2 rounded-lg bg-cta-bg hover:bg-cta-hover text-cta-fg shadow-[var(--shadow-xs)] hover:shadow-[var(--shadow-sm)] transition-all duration-150 text-xs font-semibold shrink-0 cursor-pointer"
               >
                 تفعيل
               </button>
@@ -315,19 +315,19 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
         </section>
 
         {/* Backup & Restore */}
-        <section className="pt-4 border-t border-ink/[0.09] flex flex-col gap-3">
+        <section className="pt-4 border-t border-line flex flex-col gap-3">
           <div className="text-sm font-bold text-ink">النسخ الاحتياطي ونقل البيانات</div>
           <div className="grid grid-cols-2 gap-2">
             <button
               type="button"
               onClick={handleExport}
-              className="flex items-center justify-center gap-2 py-2.5 px-3 rounded-lg bg-cta-bg hover:bg-cta-hover text-cta-fg text-xs font-semibold min-h-[42px] cursor-pointer"
+              className="flex items-center justify-center gap-2 py-2.5 px-3 rounded-lg bg-cta-bg hover:bg-cta-hover text-cta-fg shadow-[var(--shadow-xs)] hover:shadow-[var(--shadow-sm)] transition-all duration-150 text-xs font-semibold min-h-[42px] cursor-pointer"
             >
               <Download className="w-4 h-4" />
               <span>تصدير نسخة</span>
             </button>
-            <label className="flex items-center justify-center gap-2 py-2.5 px-3 rounded-lg bg-canvas border border-ink/[0.12] text-ink text-xs font-semibold min-h-[42px] cursor-pointer">
-              <Upload className="w-4 h-4 text-brass" />
+            <label className="flex items-center justify-center gap-2 py-2.5 px-3 rounded-lg bg-canvas border border-line text-ink text-xs font-semibold min-h-[42px] cursor-pointer">
+              <Upload className="w-4 h-4 text-brass-text" />
               <span>استعادة نسخة</span>
               <input
                 type="file"
@@ -340,7 +340,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
         </section>
 
         {/* Anti-repetition & Hidden reset */}
-        <section className="pt-4 border-t border-ink/[0.09] flex flex-col gap-2.5">
+        <section className="pt-4 border-t border-line flex flex-col gap-2.5">
           <div className="flex items-center justify-between text-xs">
             <span className="text-ink-2 tabular-nums">
               دورة القراءة ({seenCount} رسالة شوهدت)
@@ -351,7 +351,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                 onResetSeenCycle();
                 onToast('أُعيد ضبط دورة الرسائل');
               }}
-              className="flex items-center gap-1 text-brass font-semibold cursor-pointer"
+              className="flex items-center gap-1 text-brass-text font-semibold cursor-pointer"
             >
               <RotateCcw className="w-3.5 h-3.5" />
               <span>إعادة ضبط</span>
@@ -368,7 +368,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                   onRestoreHidden();
                   onToast('تمت استعادة الرسائل المخفية');
                 }}
-                className="text-brass font-semibold cursor-pointer"
+                className="text-brass-text font-semibold cursor-pointer"
               >
                 إظهار الكل
               </button>
@@ -377,9 +377,9 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
         </section>
 
         {/* Language foundation */}
-        <section className="pt-4 border-t border-ink/[0.09] flex items-center justify-between text-xs">
+        <section className="pt-4 border-t border-line flex items-center justify-between text-xs">
           <span className="flex items-center gap-2 text-ink-2">
-            <Globe className="w-4 h-4 text-brass" />
+            <Globe className="w-4 h-4 text-brass-text" />
             <span>اللغة</span>
           </span>
           <span className="font-semibold text-ink">العربية (RTL)</span>

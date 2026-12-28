@@ -44,7 +44,7 @@ export const QuotePrintCard: React.FC<QuotePrintCardProps> = ({
         style={{ background: bg, color: textColor }}
         className={`w-full h-full rounded-md flex items-center justify-center p-1.5 text-center overflow-hidden ${className}`}
       >
-        <span className="font-display text-[9px] leading-tight line-clamp-3">
+        <span className="font-quote text-[9px] leading-[1.6] line-clamp-3 py-0.5">
           {quote.text}
         </span>
       </div>
@@ -59,15 +59,15 @@ export const QuotePrintCard: React.FC<QuotePrintCardProps> = ({
       >
         <div
           style={{ backgroundColor: accentColor }}
-          className="w-6 h-[1.5px] opacity-65 shrink-0 mt-1"
+          className="w-6 h-[1.5px] opacity-60 shrink-0 mt-1"
           aria-hidden="true"
         />
-        <p className="font-display text-[15px] sm:text-[16px] leading-[1.7] font-normal line-clamp-6 my-auto">
+        <p className="font-quote text-[15px] sm:text-[16px] leading-[1.85] font-normal line-clamp-5 my-auto py-1">
           {quote.text}
         </p>
         <div
           style={{ color: accentColor }}
-          className="text-[10px] font-medium truncate max-w-full opacity-90 shrink-0"
+          className="font-ui text-[10px] font-medium truncate max-w-full opacity-90 shrink-0 pb-0.5"
         >
           {quote.author || quote.sourceRef || quote.category}
         </div>
@@ -75,42 +75,42 @@ export const QuotePrintCard: React.FC<QuotePrintCardProps> = ({
     );
   }
 
-  // Hero stage print card — fluid sizing so long text never clips on shorter viewports
+  // Hero stage print card — fluid sizing with generous diacritic clearance on all viewports
   const isLong = quote.text.length > 105;
   return (
     <div
       style={{ background: bg, color: textColor }}
-      className={`aspect-[9/16] max-h-full h-full max-w-full rounded-xl flex flex-col items-center justify-between px-5 py-5 sm:px-7 sm:py-7 text-center relative overflow-hidden ${className}`}
+      className={`aspect-[9/16] max-h-full h-full max-w-full rounded-xl flex flex-col items-center justify-between px-6 py-6 sm:px-8 sm:py-8 text-center relative overflow-hidden ${className}`}
     >
       {/* Quiet hairline border inset */}
       <div
         style={{ borderColor: accentColor }}
-        className="absolute inset-2.5 sm:inset-3 rounded-lg border opacity-[0.18] pointer-events-none"
+        className="absolute inset-3 rounded-lg border opacity-[0.18] pointer-events-none"
         aria-hidden="true"
       />
 
       {/* Top category seal mark */}
-      <div className="flex flex-col items-center gap-1.5 shrink-0 z-10">
+      <div className="flex flex-col items-center gap-2 shrink-0 z-10">
         <span
           style={{ color: accentColor }}
-          className="text-[clamp(10px,1.5vh,12px)] font-semibold tracking-wide"
+          className="font-ui text-[clamp(10px,1.5vh,12px)] font-semibold tracking-wide"
         >
           {quote.category}
         </span>
         <span
           style={{ backgroundColor: accentColor }}
-          className="w-7 h-[1.5px] opacity-55"
+          className="w-8 h-[1.5px] opacity-55"
           aria-hidden="true"
         />
       </div>
 
-      {/* Main quote body */}
-      <div className="my-auto py-2 z-10 max-w-[96%] min-h-0 flex items-center justify-center">
+      {/* Main quote body — generous line-height and padding prevent tashkeel clipping */}
+      <div className="my-auto py-3 z-10 max-w-[96%] min-h-0 flex items-center justify-center">
         <p
-          className={`font-display font-normal leading-[1.68] ${
+          className={`font-quote font-normal leading-[1.88] py-1 ${
             isLong
-              ? 'text-[clamp(14px,2.45vh,22px)]'
-              : 'text-[clamp(17px,3.1vh,28px)]'
+              ? 'text-[clamp(14px,2.35vh,22px)]'
+              : 'text-[clamp(17px,3.0vh,28px)]'
           }`}
         >
           {quote.text}
@@ -118,7 +118,7 @@ export const QuotePrintCard: React.FC<QuotePrintCardProps> = ({
       </div>
 
       {/* Source / attribution */}
-      <div className="flex flex-col items-center gap-1.5 shrink-0 z-10">
+      <div className="flex flex-col items-center gap-2 shrink-0 z-10">
         <span
           style={{ backgroundColor: accentColor }}
           className="w-6 h-[1px] opacity-45"
@@ -126,7 +126,7 @@ export const QuotePrintCard: React.FC<QuotePrintCardProps> = ({
         />
         <span
           style={{ color: accentColor }}
-          className="text-[clamp(10px,1.5vh,12px)] font-medium leading-snug"
+          className="font-ui text-[clamp(10px,1.5vh,12px)] font-medium leading-relaxed"
         >
           {quote.author || quote.sourceRef || 'رسالة اليوم'}
         </span>

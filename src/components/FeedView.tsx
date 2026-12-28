@@ -360,7 +360,7 @@ export const FeedView: React.FC<FeedViewProps> = ({
     >
       {/* Top Filter Bar — 8 Brass Underline Tabs + Search + View Switch */}
       <div className="shrink-0 w-full max-w-6xl mx-auto px-4 md:px-10 md:pt-3.5 pb-0">
-        <div className="flex items-center justify-between gap-2 border-b border-ink/[0.09]">
+        <div className="flex items-center justify-between gap-2 border-b border-line">
           <div
             role="tablist"
             aria-label="تصنيفات الرسائل"
@@ -403,7 +403,7 @@ export const FeedView: React.FC<FeedViewProps> = ({
               title="بحث في الرسائل"
               className={`w-9 h-9 rounded-lg flex items-center justify-center transition-colors cursor-pointer ${
                 searchOpen || searchQuery
-                  ? 'text-brass bg-brass/12'
+                  ? 'text-brass-text bg-brass/12'
                   : 'text-ink-2 hover:text-ink hover:bg-ink/[0.05]'
               }`}
             >
@@ -441,7 +441,7 @@ export const FeedView: React.FC<FeedViewProps> = ({
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
                 placeholder="ابحث في نص الرسالة أو المصدر أو الوسم..."
-                className="w-full bg-ivory border border-ink/[0.12] focus:border-brass rounded-lg py-2 pr-10 pl-9 text-sm text-ink placeholder:text-ink-faint outline-none"
+                className="w-full bg-ivory border border-line focus:border-brass focus:shadow-[0_0_0_3px_color-mix(in_srgb,var(--brass)_14%,transparent)] rounded-lg py-2 pr-10 pl-9 text-sm text-ink placeholder:text-ink-faint outline-none"
               />
               {searchQuery && (
                 <button
@@ -493,7 +493,7 @@ export const FeedView: React.FC<FeedViewProps> = ({
           >
             <div className="shrink-0 flex items-center justify-between text-[12px] text-ink-muted mb-1.5 px-1">
               <div className="truncate min-w-0">
-                <span className="text-brass font-semibold">{currentQuote.category}</span>
+                <span className="text-brass-text font-semibold">{currentQuote.category}</span>
                 {currentQuote.id === dailyQuote.id && (
                   <>
                     <span className="mx-1.5 opacity-50" aria-hidden="true">·</span>
@@ -520,7 +520,7 @@ export const FeedView: React.FC<FeedViewProps> = ({
                       onToast('أُعيد ضبط دورة الرسائل');
                     }}
                     title="إعادة ضبط الدورة"
-                    className="text-brass flex items-center gap-1 cursor-pointer"
+                    className="text-brass-text flex items-center gap-1 cursor-pointer"
                   >
                     <RotateCcw className="w-3.5 h-3.5" />
                   </button>
@@ -545,7 +545,7 @@ export const FeedView: React.FC<FeedViewProps> = ({
                     : ''
                 }`}
               >
-                <div className="h-full max-h-full max-w-full p-1 bg-ivory rounded-2xl border border-ink/[0.08] print-elevation flex items-center justify-center">
+                <div className="h-full max-h-full max-w-full p-1 bg-ivory rounded-2xl border border-line print-elevation flex items-center justify-center">
                   <QuotePrintCard quote={currentQuote} variant="hero" />
                 </div>
 
@@ -601,7 +601,7 @@ export const FeedView: React.FC<FeedViewProps> = ({
                 aria-label="كتابة خاطرة"
                 className={`w-10 h-11 rounded-lg flex items-center justify-center transition-colors duration-150 cursor-pointer ${
                   hasNote
-                    ? 'text-brass bg-brass/12'
+                    ? 'text-brass-text bg-brass/12'
                     : 'text-ink-2 hover:text-ink hover:bg-ink/[0.05]'
                 }`}
               >
@@ -672,7 +672,7 @@ export const FeedView: React.FC<FeedViewProps> = ({
                   }`}
                 >
                   <div
-                    className={`h-full max-h-full p-1.5 bg-ivory rounded-2xl border border-ink/[0.08] print-elevation flex items-center justify-center ${
+                    className={`h-full max-h-full p-1.5 bg-ivory rounded-2xl border border-line print-elevation flex items-center justify-center ${
                       currentQuote.src ? '' : 'aspect-[9/16]'
                     }`}
                   >
@@ -779,7 +779,7 @@ export const FeedView: React.FC<FeedViewProps> = ({
                     onClick={() => stepQuote(-1)}
                     aria-label="الرسالة السابقة"
                     title="الرسالة السابقة"
-                    className="w-9 h-9 rounded-lg bg-ivory border border-ink/[0.1] hover:border-brass text-ink disabled:opacity-30 flex items-center justify-center transition-colors cursor-pointer"
+                    className="w-9 h-9 rounded-lg bg-ivory border border-line hover:border-brass text-ink disabled:opacity-30 flex items-center justify-center transition-colors cursor-pointer"
                   >
                     <ChevronUp className="w-4 h-4" />
                   </button>
@@ -789,7 +789,7 @@ export const FeedView: React.FC<FeedViewProps> = ({
                     onClick={() => stepQuote(1)}
                     aria-label="الرسالة التالية"
                     title="الرسالة التالية"
-                    className="w-9 h-9 rounded-lg bg-ivory border border-ink/[0.1] hover:border-brass text-ink disabled:opacity-30 flex items-center justify-center transition-colors cursor-pointer"
+                    className="w-9 h-9 rounded-lg bg-ivory border border-line hover:border-brass text-ink disabled:opacity-30 flex items-center justify-center transition-colors cursor-pointer"
                   >
                     <ChevronDown className="w-4 h-4" />
                   </button>
@@ -802,7 +802,7 @@ export const FeedView: React.FC<FeedViewProps> = ({
               <div className="flex flex-col gap-1.5 lg:gap-2">
                 <div className="flex items-center justify-between gap-2 text-xs text-ink-muted">
                   <div className="flex items-center gap-2">
-                    <span className="text-brass font-semibold">{currentQuote.category}</span>
+                    <span className="text-brass-text font-semibold">{currentQuote.category}</span>
                     {currentQuote.id === dailyQuote.id && (
                       <>
                         <span aria-hidden="true">·</span>
@@ -822,12 +822,12 @@ export const FeedView: React.FC<FeedViewProps> = ({
                   </button>
                 </div>
 
-                <h1 className="font-display text-[clamp(24px,4.2vh,32px)] font-bold text-ink leading-tight">
+                <h1 className="font-display text-[clamp(24px,4.2vh,32px)] font-bold text-ink leading-[1.35]">
                   {currentQuote.title}
                 </h1>
 
                 {currentQuote.sourceRef && (
-                  <p className="text-xs font-medium text-brass">
+                  <p className="text-xs font-medium text-brass-text">
                     {currentQuote.sourceRef}
                   </p>
                 )}
@@ -855,7 +855,7 @@ export const FeedView: React.FC<FeedViewProps> = ({
                   value={noteDraft}
                   onChange={(e) => setNoteDraft(e.target.value)}
                   placeholder="سجّل فكرة أو ملاحظة استوقفتك في هذه الرسالة..."
-                  className="w-full min-h-[68px] max-h-[108px] bg-ivory border border-ink/[0.12] focus:border-brass rounded-xl p-3 text-sm text-ink placeholder:text-ink-faint outline-none resize-none transition-colors"
+                  className="w-full min-h-[68px] max-h-[108px] bg-ivory border border-line focus:border-brass focus:shadow-[0_0_0_3px_color-mix(in_srgb,var(--brass)_14%,transparent)] rounded-xl p-3 text-sm text-ink placeholder:text-ink-faint outline-none resize-none transition-colors"
                 />
 
                 <div className="flex items-center justify-between gap-3">
@@ -878,14 +878,14 @@ export const FeedView: React.FC<FeedViewProps> = ({
                   <button
                     type="button"
                     onClick={() => handleSaveNote(currentQuote.id, noteDraft)}
-                    className="px-4 py-2 rounded-lg bg-cta-bg hover:bg-cta-hover text-cta-fg text-xs font-semibold transition-colors min-h-[38px] cursor-pointer shadow-sm whitespace-nowrap"
+                    className="px-4 py-2 rounded-lg bg-cta-bg hover:bg-cta-hover text-cta-fg shadow-[var(--shadow-xs)] hover:shadow-[var(--shadow-sm)] transition-all duration-150 text-xs font-semibold min-h-[38px] cursor-pointer shadow-sm whitespace-nowrap"
                   >
                     حفظ الخاطرة
                   </button>
                 </div>
               </div>
 
-              <div className="pt-2.5 border-t border-ink/[0.08] flex items-center justify-between gap-2 text-[11px] leading-snug text-ink-muted shrink-0">
+              <div className="pt-2.5 border-t border-line flex items-center justify-between gap-2 text-[11px] leading-snug text-ink-muted shrink-0">
                 <span>مرّر أو استخدم الأسهم للتنقل بين الرسائل</span>
                 {currentQuote.id !== dailyQuote.id && selectedCategory === 'الكل' && !searchQuery ? (
                   <button
@@ -894,7 +894,7 @@ export const FeedView: React.FC<FeedViewProps> = ({
                       setTransitionDir('prev');
                       setActiveIndex(0);
                     }}
-                    className="text-brass font-semibold hover:underline cursor-pointer whitespace-nowrap"
+                    className="text-brass-text font-semibold hover:underline cursor-pointer whitespace-nowrap"
                   >
                     رسالة اليوم
                   </button>
@@ -905,7 +905,7 @@ export const FeedView: React.FC<FeedViewProps> = ({
                       onResetSeenCycle();
                       onToast('أُعيد ضبط دورة القراءة');
                     }}
-                    className="text-brass font-semibold hover:underline cursor-pointer whitespace-nowrap"
+                    className="text-brass-text font-semibold hover:underline cursor-pointer whitespace-nowrap"
                   >
                     ضبط الدورة
                   </button>
@@ -928,7 +928,7 @@ export const FeedView: React.FC<FeedViewProps> = ({
                       setActiveIndex(idx);
                       setViewMode('cinematic');
                     }}
-                    className="relative aspect-[9/16] w-full p-1.5 bg-ivory rounded-xl border border-ink/[0.08] group-hover:border-brass/55 shadow-sm transition-all cursor-pointer overflow-hidden"
+                    className="relative aspect-[9/16] w-full p-1.5 bg-ivory rounded-xl border border-line group-hover:border-brass shadow-[var(--shadow-xs)] group-hover:shadow-[var(--shadow-sm)] group-hover:-translate-y-0.5 transition-all duration-200 cursor-pointer overflow-hidden"
                   >
                     <QuotePrintCard quote={quote} variant="thumbnail" />
                   </button>
@@ -939,7 +939,7 @@ export const FeedView: React.FC<FeedViewProps> = ({
                         {quote.title}
                       </h3>
                       <div className="text-[11px] text-ink-muted">
-                        <span className="text-brass">{quote.category}</span>
+                        <span className="text-brass-text">{quote.category}</span>
                         {quote.id === dailyQuote.id ? ' · اليوم' : ''}
                       </div>
                     </div>
@@ -967,12 +967,12 @@ export const FeedView: React.FC<FeedViewProps> = ({
       {/* Mobile Reflection Bottom Sheet */}
       {mobileNoteQuote && (
         <div
-          className="fixed inset-0 z-50 bg-scrim backdrop-blur-[2px] flex items-end justify-center"
+          className="fixed inset-0 z-50 bg-scrim backdrop-blur-[1px] flex items-end justify-center"
           onClick={(e) => {
             if (e.target === e.currentTarget) setMobileNoteQuote(null);
           }}
         >
-          <div className="bg-ivory border-t border-brass/30 rounded-t-2xl p-5 w-full max-w-md pb-safe shadow-2xl">
+          <div className="bg-ivory border-t border-line rounded-t-2xl p-5 w-full max-w-md pb-safe shadow-[var(--shadow-dialog)]">
             <div className="w-10 h-1 bg-ink/15 rounded-full mx-auto mb-4" />
             <div className="flex items-center justify-between mb-3">
               <h3 className="font-display text-2xl font-bold text-ink">
@@ -992,7 +992,7 @@ export const FeedView: React.FC<FeedViewProps> = ({
               value={noteDraft}
               onChange={(e) => setNoteDraft(e.target.value)}
               placeholder="اكتب فكرة أو ملاحظة استوقفتك في هذه البطاقة..."
-              className="w-full bg-canvas border border-ink/[0.12] focus:border-brass rounded-xl p-3 text-sm text-ink placeholder:text-ink-faint outline-none resize-none mb-3"
+              className="w-full bg-canvas border border-line focus:border-brass focus:shadow-[0_0_0_3px_color-mix(in_srgb,var(--brass)_14%,transparent)] rounded-xl p-3 text-sm text-ink placeholder:text-ink-faint outline-none resize-none mb-3"
             />
             <button
               type="button"
@@ -1000,7 +1000,7 @@ export const FeedView: React.FC<FeedViewProps> = ({
                 handleSaveNote(mobileNoteQuote.id, noteDraft);
                 setMobileNoteQuote(null);
               }}
-              className="w-full min-h-[44px] py-2.5 rounded-lg bg-cta-bg hover:bg-cta-hover text-cta-fg font-semibold text-sm cursor-pointer mb-2"
+              className="w-full min-h-[44px] py-2.5 rounded-lg bg-cta-bg hover:bg-cta-hover text-cta-fg shadow-[var(--shadow-xs)] hover:shadow-[var(--shadow-sm)] transition-all duration-150 font-semibold text-sm cursor-pointer mb-2"
             >
               حفظ في دفتر تأملاتي
             </button>

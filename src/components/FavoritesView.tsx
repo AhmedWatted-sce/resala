@@ -121,9 +121,9 @@ export const FavoritesView: React.FC<FavoritesViewProps> = ({
 
   return (
     <section className="max-w-6xl w-full mx-auto mobile-page-padding md:pt-8 md:pb-12 px-4 md:px-10">
-      <div className="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-4 mb-6 pb-4 border-b border-ink/[0.09]">
+      <div className="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-4 mb-6 pb-4 border-b border-line">
         <div>
-          <h1 className="font-display text-3xl font-bold text-ink leading-tight">
+          <h1 className="font-display text-3xl font-bold text-ink leading-[1.35]">
             مفضلاتي
           </h1>
           <p className="text-xs text-ink-soft mt-1 tabular-nums">
@@ -187,7 +187,7 @@ export const FavoritesView: React.FC<FavoritesViewProps> = ({
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               placeholder="ابحث داخل محفوظاتك..."
-              className="w-full bg-ivory border border-ink/[0.12] focus:border-brass rounded-lg py-2.5 pr-10 pl-8 text-sm text-ink placeholder:text-ink-faint outline-none"
+              className="w-full bg-ivory border border-line focus:border-brass focus:shadow-[0_0_0_3px_color-mix(in_srgb,var(--brass)_14%,transparent)] rounded-lg py-2.5 pr-10 pl-8 text-sm text-ink placeholder:text-ink-faint outline-none"
             />
             {searchQuery && (
               <button
@@ -209,7 +209,7 @@ export const FavoritesView: React.FC<FavoritesViewProps> = ({
                 className={`px-3 py-1.5 rounded-lg text-xs whitespace-nowrap transition-colors min-h-[36px] cursor-pointer border ${
                   !selectedFolderId
                     ? 'bg-cta-bg border-cta-bg text-cta-fg font-semibold'
-                    : 'bg-ivory border-ink/[0.1] text-ink-2 hover:border-brass/40'
+                    : 'bg-ivory border-line text-ink-2 hover:border-brass/40'
                 }`}
               >
                 الكل
@@ -225,7 +225,7 @@ export const FavoritesView: React.FC<FavoritesViewProps> = ({
                     className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs whitespace-nowrap transition-colors min-h-[36px] cursor-pointer border ${
                       active
                         ? 'bg-cta-bg border-cta-bg text-cta-fg font-semibold'
-                        : 'bg-ivory border-ink/[0.1] text-ink-2 hover:border-brass/40'
+                        : 'bg-ivory border-line text-ink-2 hover:border-brass/40'
                     }`}
                   >
                     <span
@@ -244,7 +244,7 @@ export const FavoritesView: React.FC<FavoritesViewProps> = ({
       {/* TAB: SAVED QUOTES */}
       {subTab === 'saved' && (
         filteredQuotes.length === 0 ? (
-          <div className="flex flex-col items-center justify-center py-24 text-center text-ink-muted">
+          <div className="flex flex-col items-center justify-center py-16 text-center text-ink-muted">
             <Bookmark className="w-8 h-8 mb-3 text-brass/60" strokeWidth={1.5} />
             <p className="text-sm font-semibold text-ink mb-1">
               {savedQuotes.length === 0 ? 'لا توجد رسائل محفوظة بعد' : 'لا توجد نتائج مطابقة'}
@@ -264,14 +264,14 @@ export const FavoritesView: React.FC<FavoritesViewProps> = ({
                 onClick={() => setPreviewQuote(quote)}
                 className="group flex flex-col gap-2 text-right cursor-pointer"
               >
-                <div className="aspect-[9/16] w-full p-1.5 rounded-xl overflow-hidden bg-ivory border border-ink/[0.08] group-hover:border-brass/55 shadow-[0_8px_24px_-16px_rgba(27,25,23,0.2)] transition-colors">
+                <div className="aspect-[9/16] w-full p-1.5 rounded-xl overflow-hidden bg-ivory border border-line group-hover:border-brass shadow-[var(--shadow-xs)] group-hover:shadow-[var(--shadow-sm)] group-hover:-translate-y-0.5 transition-all duration-200">
                   <QuotePrintCard quote={quote} variant="thumbnail" />
                 </div>
                 <div className="px-0.5 min-w-0">
                   <div className="text-[13px] font-semibold text-ink truncate">
                     {quote.title}
                   </div>
-                  <div className="text-[11px] text-brass">{quote.category}</div>
+                  <div className="text-[11px] text-brass-text">{quote.category}</div>
                 </div>
               </button>
             ))}
@@ -282,7 +282,7 @@ export const FavoritesView: React.FC<FavoritesViewProps> = ({
       {/* TAB: CUSTOM CREATIONS */}
       {subTab === 'creations' && (
         filteredCreations.length === 0 ? (
-          <div className="flex flex-col items-center justify-center py-24 text-center text-ink-muted">
+          <div className="flex flex-col items-center justify-center py-16 text-center text-ink-muted">
             <PenLine className="w-8 h-8 mb-3 text-brass/60" strokeWidth={1.5} />
             <p className="text-sm font-semibold text-ink mb-1">
               {customCreations.length === 0 ? 'لم تحفظ أي تصميم بعد' : 'لا توجد تصاميم مطابقة'}
@@ -300,7 +300,7 @@ export const FavoritesView: React.FC<FavoritesViewProps> = ({
                 onClick={() => setPreviewCreation(item)}
                 className="group flex flex-col gap-2 text-right cursor-pointer"
               >
-                <div className="aspect-[9/16] w-full p-1.5 rounded-xl overflow-hidden bg-ivory border border-ink/[0.08] group-hover:border-brass/55 shadow-[0_8px_24px_-16px_rgba(27,25,23,0.2)] transition-colors">
+                <div className="aspect-[9/16] w-full p-1.5 rounded-xl overflow-hidden bg-ivory border border-line group-hover:border-brass shadow-[var(--shadow-xs)] group-hover:shadow-[var(--shadow-sm)] group-hover:-translate-y-0.5 transition-all duration-200">
                   <img
                     src={item.dataUrl}
                     alt={item.caption}
@@ -321,7 +321,7 @@ export const FavoritesView: React.FC<FavoritesViewProps> = ({
         <div className="max-w-2xl flex flex-col gap-6">
           <form
             onSubmit={handleCreateFolderSubmit}
-            className="bg-ivory border border-ink/[0.09] rounded-2xl p-4 sm:p-5 flex flex-col gap-3"
+            className="bg-ivory border border-line rounded-2xl p-4 sm:p-5 flex flex-col gap-3"
           >
             <h2 className="text-xs font-semibold text-ink-2">إنشاء مجلد جديد</h2>
             <div className="flex flex-col sm:flex-row gap-2.5">
@@ -330,7 +330,7 @@ export const FavoritesView: React.FC<FavoritesViewProps> = ({
                 value={newFolderName}
                 onChange={(e) => setNewFolderName(e.target.value)}
                 placeholder="مثال: أدعية الصباح، رسائل للإهداء..."
-                className="flex-1 bg-canvas border border-ink/[0.12] focus:border-brass rounded-lg px-3.5 py-2.5 text-sm text-ink outline-none min-h-[42px]"
+                className="flex-1 bg-canvas border border-line focus:border-brass focus:shadow-[0_0_0_3px_color-mix(in_srgb,var(--brass)_14%,transparent)] rounded-lg px-3.5 py-2.5 text-sm text-ink outline-none min-h-[42px]"
               />
               <button
                 type="submit"
@@ -359,7 +359,7 @@ export const FavoritesView: React.FC<FavoritesViewProps> = ({
             </div>
           </form>
 
-          <div className="flex flex-col divide-y divide-ink/[0.08]">
+          <div className="flex flex-col divide-y divide-line">
             {folders.map((folder) => {
               const count = folderItemCount(folder.id);
               const color = TONE_SWATCHES.find((t) => t.tone === folder.tone)?.color || '#9A7B4F';
@@ -413,12 +413,12 @@ export const FavoritesView: React.FC<FavoritesViewProps> = ({
       {/* Quote Preview Modal */}
       {previewQuote && (
         <div
-          className="fixed inset-0 z-50 bg-scrim backdrop-blur-[2px] flex items-center justify-center p-4"
+          className="fixed inset-0 z-50 bg-scrim backdrop-blur-[1px] flex items-center justify-center p-4"
           onClick={(e) => {
             if (e.target === e.currentTarget) setPreviewQuote(null);
           }}
         >
-          <div className="bg-ivory border border-brass/25 rounded-2xl p-4 w-full max-w-sm relative shadow-2xl">
+          <div className="bg-ivory border border-line rounded-2xl p-4 w-full max-w-sm relative shadow-[var(--shadow-dialog)]">
             <button
               type="button"
               onClick={() => setPreviewQuote(null)}
@@ -483,12 +483,12 @@ export const FavoritesView: React.FC<FavoritesViewProps> = ({
       {/* Custom Creation Preview Modal */}
       {previewCreation && (
         <div
-          className="fixed inset-0 z-50 bg-scrim backdrop-blur-[2px] flex items-center justify-center p-4"
+          className="fixed inset-0 z-50 bg-scrim backdrop-blur-[1px] flex items-center justify-center p-4"
           onClick={(e) => {
             if (e.target === e.currentTarget) setPreviewCreation(null);
           }}
         >
-          <div className="bg-ivory border border-brass/25 rounded-2xl p-4 w-full max-w-sm relative shadow-2xl">
+          <div className="bg-ivory border border-line rounded-2xl p-4 w-full max-w-sm relative shadow-[var(--shadow-dialog)]">
             <button
               type="button"
               onClick={() => setPreviewCreation(null)}

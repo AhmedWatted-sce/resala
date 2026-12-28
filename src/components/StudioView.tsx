@@ -868,9 +868,9 @@ export const StudioView: React.FC<StudioViewProps> = ({
 
   return (
     <section className="max-w-6xl w-full mx-auto pt-16 md:pt-8 px-4 md:px-8 pb-24 md:pb-12">
-      <div className="flex flex-wrap items-center justify-between gap-4 mb-6 pb-4 border-b border-ink/[0.09]">
+      <div className="flex flex-wrap items-center justify-between gap-4 mb-6 pb-4 border-b border-line">
         <div>
-          <h1 className="font-display text-3xl font-bold text-ink leading-tight">
+          <h1 className="font-display text-3xl font-bold text-ink leading-[1.35]">
             استوديو التصميم
           </h1>
           <p className="text-xs text-ink-soft mt-1">
@@ -884,7 +884,7 @@ export const StudioView: React.FC<StudioViewProps> = ({
             disabled={historyIdx <= 0}
             onClick={undo}
             aria-label="تراجع"
-            className="w-10 h-10 rounded-xl bg-ivory border border-ink/[0.15] hover:bg-canvas text-ink disabled:opacity-35 transition-colors flex items-center justify-center cursor-pointer"
+            className="w-10 h-10 rounded-xl bg-ivory border border-line-strong hover:bg-canvas text-ink disabled:opacity-35 transition-colors flex items-center justify-center cursor-pointer"
           >
             <Undo2 className="w-4 h-4" />
           </button>
@@ -893,16 +893,16 @@ export const StudioView: React.FC<StudioViewProps> = ({
             disabled={historyIdx >= history.length - 1}
             onClick={redo}
             aria-label="إعادة"
-            className="w-10 h-10 rounded-xl bg-ivory border border-ink/[0.15] hover:bg-canvas text-ink disabled:opacity-35 transition-colors flex items-center justify-center cursor-pointer"
+            className="w-10 h-10 rounded-xl bg-ivory border border-line-strong hover:bg-canvas text-ink disabled:opacity-35 transition-colors flex items-center justify-center cursor-pointer"
           >
             <Redo2 className="w-4 h-4" />
           </button>
           <button
             type="button"
             onClick={handleSaveDraftClick}
-            className="flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-ivory border border-ink/[0.15] hover:border-brass/60 hover:bg-canvas transition-colors text-xs font-bold text-ink min-h-[40px] cursor-pointer whitespace-nowrap"
+            className="flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-ivory border border-line-strong hover:border-brass/60 hover:bg-canvas transition-colors text-xs font-bold text-ink min-h-[40px] cursor-pointer whitespace-nowrap"
           >
-            <Save className="w-4 h-4 text-brass" />
+            <Save className="w-4 h-4 text-brass-text" />
             <span>حفظ مسودة</span>
           </button>
         </div>
@@ -911,11 +911,11 @@ export const StudioView: React.FC<StudioViewProps> = ({
       {/* 2-Column Studio Layout */}
       <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_390px] gap-6 items-start">
         {/* LEFT: Interactive Canvas Stage */}
-        <div className="bg-ivory border border-ink/[0.09] rounded-2xl p-4 sm:p-6 flex flex-col items-center">
+        <div className="bg-ivory border border-line rounded-2xl p-4 sm:p-6 flex flex-col items-center">
           {/* Aspect Ratio Switcher */}
           <div className="w-full max-w-md flex items-center justify-between gap-2 mb-4">
             <span className="text-xs text-ink-soft font-semibold">أبعاد اللوحة</span>
-            <div className="flex items-center gap-1 p-1 bg-canvas rounded-xl border border-ink/[0.08]">
+            <div className="flex items-center gap-1 p-1 bg-canvas rounded-xl border border-line">
               {(
                 [
                   { value: '9/16', label: '9:16' },
@@ -1273,7 +1273,7 @@ export const StudioView: React.FC<StudioViewProps> = ({
               type="button"
               disabled={isExporting}
               onClick={handleSaveToCreations}
-              className="flex items-center justify-center gap-2 py-3 px-4 rounded-lg bg-canvas border border-ink/[0.15] text-ink font-semibold text-sm hover:bg-linen disabled:opacity-50 transition-colors min-h-[44px] cursor-pointer"
+              className="flex items-center justify-center gap-2 py-3 px-4 rounded-lg bg-canvas border border-line-strong text-ink font-semibold text-sm hover:bg-linen disabled:opacity-50 transition-colors min-h-[44px] cursor-pointer"
             >
               <BookmarkPlus className="w-4 h-4" />
               <span>حفظ في تصاميمي</span>
@@ -1284,7 +1284,7 @@ export const StudioView: React.FC<StudioViewProps> = ({
             type="button"
             disabled={isPublishing}
             onClick={handleSubmitReview}
-            className="w-full max-w-md mt-2.5 flex items-center justify-center gap-2 py-2.5 px-4 rounded-lg bg-transparent hover:bg-canvas/75 border border-ink/[0.12] text-xs font-medium text-ink-soft hover:text-ink min-h-[40px] cursor-pointer"
+            className="w-full max-w-md mt-2.5 flex items-center justify-center gap-2 py-2.5 px-4 rounded-lg bg-transparent hover:bg-canvas/75 border border-line text-xs font-medium text-ink-soft hover:text-ink min-h-[40px] cursor-pointer"
           >
             <Send className="w-3.5 h-3.5" />
             <span>{isPublishing ? 'جاري الإرسال...' : 'إرسال للمراجعة والنشر في التطبيق'}</span>
@@ -1292,9 +1292,9 @@ export const StudioView: React.FC<StudioViewProps> = ({
         </div>
 
         {/* RIGHT: Inspector & Tools Dock */}
-        <div className="bg-ivory border border-ink/[0.09] rounded-xl p-4 sm:p-5 flex flex-col gap-4">
+        <div className="bg-ivory border border-line rounded-xl p-4 sm:p-5 flex flex-col gap-4">
           {/* Dock Section Switcher */}
-          <div className="grid grid-cols-4 gap-1 p-1 bg-canvas rounded-lg border border-ink/[0.08]">
+          <div className="grid grid-cols-4 gap-1 p-1 bg-canvas rounded-lg border border-line">
             <button
               type="button"
               onClick={() => setActiveDock('templates')}
@@ -1358,7 +1358,7 @@ export const StudioView: React.FC<StudioViewProps> = ({
                       key={tpl.id}
                       type="button"
                       onClick={() => applyTemplate(tpl)}
-                      className="group text-right rounded-xl overflow-hidden border border-ink/[0.12] hover:border-brass transition-colors bg-canvas cursor-pointer flex flex-col"
+                      className="group text-right rounded-xl overflow-hidden border border-line hover:border-brass transition-colors bg-canvas cursor-pointer flex flex-col"
                     >
                       <div
                         style={
@@ -1385,7 +1385,7 @@ export const StudioView: React.FC<StudioViewProps> = ({
                           {previewText?.text || tpl.name}
                         </span>
                       </div>
-                      <div className="p-2 bg-ivory border-t border-ink/[0.06]">
+                      <div className="p-2 bg-ivory border-t border-line">
                         <div className="text-[11px] font-bold text-ink truncate">
                           {tpl.name}
                         </div>
@@ -1407,7 +1407,7 @@ export const StudioView: React.FC<StudioViewProps> = ({
                 <button
                   type="button"
                   onClick={addTextLayer}
-                  className="flex flex-col items-center justify-center gap-1 py-2.5 rounded-xl bg-canvas hover:border-brass/50 border border-ink/[0.12] text-ink text-[11px] font-bold min-h-[44px] cursor-pointer"
+                  className="flex flex-col items-center justify-center gap-1 py-2.5 rounded-xl bg-canvas hover:border-brass/50 border border-line text-ink text-[11px] font-bold min-h-[44px] cursor-pointer"
                 >
                   <Type className="w-4 h-4" />
                   <span>نص</span>
@@ -1418,7 +1418,7 @@ export const StudioView: React.FC<StudioViewProps> = ({
                   className={`flex flex-col items-center justify-center gap-1 py-2.5 rounded-xl border text-[11px] font-bold min-h-[44px] cursor-pointer ${
                     pickerMode === 'icons'
                       ? 'bg-canvas border-brass/55 text-ink'
-                      : 'bg-canvas border-ink/[0.12] text-ink'
+                      : 'bg-canvas border-line text-ink'
                   }`}
                 >
                   <Star className="w-4 h-4" />
@@ -1430,13 +1430,13 @@ export const StudioView: React.FC<StudioViewProps> = ({
                   className={`flex flex-col items-center justify-center gap-1 py-2.5 rounded-xl border text-[11px] font-bold min-h-[44px] cursor-pointer ${
                     pickerMode === 'shapes'
                       ? 'bg-canvas border-brass/55 text-ink'
-                      : 'bg-canvas border-ink/[0.12] text-ink'
+                      : 'bg-canvas border-line text-ink'
                   }`}
                 >
                   <Shapes className="w-4 h-4" />
                   <span>شكل</span>
                 </button>
-                <label className="flex flex-col items-center justify-center gap-1 py-2.5 rounded-xl bg-canvas hover:border-brass/50 border border-ink/[0.12] text-ink text-[11px] font-bold min-h-[44px] cursor-pointer">
+                <label className="flex flex-col items-center justify-center gap-1 py-2.5 rounded-xl bg-canvas hover:border-brass/50 border border-line text-ink text-[11px] font-bold min-h-[44px] cursor-pointer">
                   <ImageIcon className="w-4 h-4" />
                   <span>صورة</span>
                   <input
@@ -1452,7 +1452,7 @@ export const StudioView: React.FC<StudioViewProps> = ({
                   className={`flex flex-col items-center justify-center gap-1 py-2.5 rounded-xl border text-[11px] font-bold min-h-[44px] cursor-pointer ${
                     pickerMode === 'signature'
                       ? 'bg-canvas border-brass/55 text-ink'
-                      : 'bg-canvas border-ink/[0.12] text-ink'
+                      : 'bg-canvas border-line text-ink'
                   }`}
                 >
                   <Feather className="w-4 h-4" />
@@ -1462,14 +1462,14 @@ export const StudioView: React.FC<StudioViewProps> = ({
 
               {/* Sub-Pickers */}
               {pickerMode === 'icons' && (
-                <div className="grid grid-cols-4 gap-2 p-3 rounded-xl bg-canvas/65 border border-ink/[0.12]">
+                <div className="grid grid-cols-4 gap-2 p-3 rounded-xl bg-canvas/65 border border-line">
                   {STUDIO_ICONS.map(({ name, label, Icon }) => (
                     <button
                       key={name}
                       type="button"
                       onClick={() => addIconLayer(name)}
                       title={label}
-                      className="flex flex-col items-center gap-1 py-2 rounded-lg bg-ivory hover:bg-linen border border-ink/[0.08] text-ink text-[10px] font-semibold cursor-pointer min-h-[44px]"
+                      className="flex flex-col items-center gap-1 py-2 rounded-lg bg-ivory hover:bg-linen border border-line text-ink text-[10px] font-semibold cursor-pointer min-h-[44px]"
                     >
                       <Icon size={18} />
                       <span>{label}</span>
@@ -1479,7 +1479,7 @@ export const StudioView: React.FC<StudioViewProps> = ({
               )}
 
               {pickerMode === 'shapes' && (
-                <div className="grid grid-cols-4 gap-2 p-3 rounded-xl bg-canvas/65 border border-ink/[0.12]">
+                <div className="grid grid-cols-4 gap-2 p-3 rounded-xl bg-canvas/65 border border-line">
                   {(
                     [
                       { kind: 'circle', label: 'دائرة' },
@@ -1492,7 +1492,7 @@ export const StudioView: React.FC<StudioViewProps> = ({
                       key={s.kind}
                       type="button"
                       onClick={() => addShapeLayer(s.kind)}
-                      className="py-2.5 rounded-lg bg-ivory hover:bg-linen border border-ink/[0.08] text-ink text-xs font-bold cursor-pointer min-h-[44px]"
+                      className="py-2.5 rounded-lg bg-ivory hover:bg-linen border border-line text-ink text-xs font-bold cursor-pointer min-h-[44px]"
                     >
                       {s.label}
                     </button>
@@ -1501,7 +1501,7 @@ export const StudioView: React.FC<StudioViewProps> = ({
               )}
 
               {pickerMode === 'signature' && (
-                <div className="p-3 rounded-xl bg-canvas/65 border border-ink/[0.12] flex flex-col gap-2.5">
+                <div className="p-3 rounded-xl bg-canvas/65 border border-line flex flex-col gap-2.5">
                   <div className="flex items-center justify-between">
                     <span className="text-xs font-bold text-ink">توقيعك أسفل البطاقة</span>
                     <button
@@ -1524,14 +1524,14 @@ export const StudioView: React.FC<StudioViewProps> = ({
                       if (e.target.value.trim()) setShowSignature(true);
                     }}
                     placeholder="اكتب اسمك أو حسابك..."
-                    className="w-full bg-ivory border border-ink/[0.12] focus:border-brass rounded-lg px-3 py-2 text-sm text-ink outline-none"
+                    className="w-full bg-ivory border border-line focus:border-brass focus:shadow-[0_0_0_3px_color-mix(in_srgb,var(--brass)_14%,transparent)] rounded-lg px-3 py-2 text-sm text-ink outline-none"
                   />
                 </div>
               )}
 
               {/* Selected Layer Inspector */}
               {selectedLayer ? (
-                <div className="flex flex-col gap-3 pt-3 border-t border-ink/[0.09]">
+                <div className="flex flex-col gap-3 pt-3 border-t border-line">
                   <div className="flex items-center justify-between">
                     <span className="text-xs font-bold text-ink">
                       خصائص العنصر المحدد
@@ -1593,7 +1593,7 @@ export const StudioView: React.FC<StudioViewProps> = ({
                           )
                         }
                         placeholder="اكتب رسالتك هنا..."
-                        className="w-full bg-canvas border border-ink/[0.12] focus:border-brass rounded-xl p-3 text-sm text-ink outline-none resize-none"
+                        className="w-full bg-canvas border border-line focus:border-brass focus:shadow-[0_0_0_3px_color-mix(in_srgb,var(--brass)_14%,transparent)] rounded-xl p-3 text-sm text-ink outline-none resize-none"
                       />
 
                       <div className="grid grid-cols-2 gap-2">
@@ -1602,7 +1602,7 @@ export const StudioView: React.FC<StudioViewProps> = ({
                           onChange={(e) =>
                             updateLayer(selectedLayer.id, { fontFamily: e.target.value })
                           }
-                          className="bg-canvas border border-ink/[0.12] rounded-xl px-3 py-2.5 text-xs font-bold text-ink outline-none min-h-[40px]"
+                          className="bg-canvas border border-line rounded-xl px-3 py-2.5 text-xs font-bold text-ink outline-none min-h-[40px]"
                         >
                           {ARABIC_FONTS.map((f) => (
                             <option key={f.value} value={f.value}>
@@ -1611,7 +1611,7 @@ export const StudioView: React.FC<StudioViewProps> = ({
                           ))}
                         </select>
 
-                        <div className="flex items-center gap-1 bg-canvas border border-ink/[0.12] rounded-xl p-1">
+                        <div className="flex items-center gap-1 bg-canvas border border-line rounded-xl p-1">
                           {(
                             [
                               { val: 'right', Icon: AlignRight, label: 'يمين' },
@@ -1759,7 +1759,7 @@ export const StudioView: React.FC<StudioViewProps> = ({
                   )}
                 </div>
               ) : (
-                <div className="py-6 text-center text-xs text-ink-faint border-t border-ink/[0.09]">
+                <div className="py-6 text-center text-xs text-ink-faint border-t border-line">
                   اضغط على أي عنصر في اللوحة لتعديل خطه أو لونه أو حجمه
                 </div>
               )}
@@ -1772,12 +1772,12 @@ export const StudioView: React.FC<StudioViewProps> = ({
                 <button
                   type="button"
                   onClick={() => setBgModalOpen(true)}
-                  className="flex items-center justify-center gap-2 py-2.5 px-3 rounded-xl bg-canvas border border-ink/[0.12] hover:border-brass/50 text-xs font-medium text-ink min-h-[44px] cursor-pointer"
+                  className="flex items-center justify-center gap-2 py-2.5 px-3 rounded-xl bg-canvas border border-line hover:border-brass/50 text-xs font-medium text-ink min-h-[44px] cursor-pointer"
                 >
                   <ImageIcon className="w-4 h-4" />
                   <span>معرض الخلفيات (٤٤)</span>
                 </button>
-                <label className="flex items-center justify-center gap-2 py-2.5 px-3 rounded-xl bg-canvas border border-ink/[0.12] hover:border-brass/50 text-xs font-medium text-ink min-h-[44px] cursor-pointer">
+                <label className="flex items-center justify-center gap-2 py-2.5 px-3 rounded-xl bg-canvas border border-line hover:border-brass/50 text-xs font-medium text-ink min-h-[44px] cursor-pointer">
                   <Upload className="w-4 h-4" />
                   <span>رفع من جهازك</span>
                   <input
@@ -1810,7 +1810,7 @@ export const StudioView: React.FC<StudioViewProps> = ({
                       className={`h-14 rounded-xl border text-[11px] font-bold flex items-end p-2 cursor-pointer ${
                         backdropType === 'gradient' && backdropValue === g.value
                           ? 'border-brass ring-1 ring-brass'
-                          : 'border-ink/[0.15]'
+                          : 'border-line-strong'
                       }`}
                     >
                       {g.label}
@@ -1820,7 +1820,7 @@ export const StudioView: React.FC<StudioViewProps> = ({
               </div>
 
               {/* Backdrop Dimmer & Blur */}
-              <div className="flex flex-col gap-3 pt-3 border-t border-ink/[0.09]">
+              <div className="flex flex-col gap-3 pt-3 border-t border-line">
                 <div>
                   <div className="flex items-center justify-between text-xs text-ink-soft mb-1">
                     <span>تعتيم الخلفية (لوضوح الخط)</span>
@@ -1866,7 +1866,7 @@ export const StudioView: React.FC<StudioViewProps> = ({
                 drafts.map((d) => (
                   <div
                     key={d.id}
-                    className="flex items-center justify-between gap-2 p-3 rounded-xl bg-canvas border border-ink/[0.09]"
+                    className="flex items-center justify-between gap-2 p-3 rounded-xl bg-canvas border border-line"
                   >
                     <button
                       type="button"
@@ -1897,12 +1897,12 @@ export const StudioView: React.FC<StudioViewProps> = ({
       {/* Templates Gallery Modal */}
       {bgModalOpen && (
         <div
-          className="fixed inset-0 z-50 bg-scrim backdrop-blur-sm flex items-center justify-center p-4"
+          className="fixed inset-0 z-50 bg-scrim backdrop-blur-[1px] flex items-center justify-center p-4"
           onClick={(e) => {
             if (e.target === e.currentTarget) setBgModalOpen(false);
           }}
         >
-          <div className="bg-ivory border border-brass/25 rounded-2xl p-5 w-full max-w-lg max-h-[82vh] flex flex-col relative">
+          <div className="bg-ivory border border-line rounded-2xl p-5 w-full max-w-lg max-h-[82vh] flex flex-col relative">
             <button
               type="button"
               onClick={() => setBgModalOpen(false)}
@@ -1943,7 +1943,7 @@ export const StudioView: React.FC<StudioViewProps> = ({
                     setBgPosY(50);
                     setBgModalOpen(false);
                   }}
-                  className="aspect-[9/16] rounded-xl overflow-hidden border border-ink/[0.12] hover:border-brass cursor-pointer"
+                  className="aspect-[9/16] rounded-xl overflow-hidden border border-line hover:border-brass cursor-pointer"
                 >
                   <img
                     src={q.src}
@@ -1961,13 +1961,13 @@ export const StudioView: React.FC<StudioViewProps> = ({
       {/* Review Confirmation Modal */}
       {reviewModalOpen && (
         <div
-          className="fixed inset-0 z-50 bg-scrim backdrop-blur-sm flex items-center justify-center p-4"
+          className="fixed inset-0 z-50 bg-scrim backdrop-blur-[1px] flex items-center justify-center p-4"
           onClick={(e) => {
             if (e.target === e.currentTarget) setReviewModalOpen(false);
           }}
         >
-          <div className="bg-ivory border border-brass/25 rounded-2xl p-6 w-full max-w-sm text-center relative">
-            <div className="w-12 h-12 rounded-full bg-canvas border border-brass/50 text-brass flex items-center justify-center mx-auto mb-3">
+          <div className="bg-ivory border border-line rounded-2xl p-6 w-full max-w-sm text-center relative">
+            <div className="w-12 h-12 rounded-full bg-canvas border border-brass/50 text-brass-text flex items-center justify-center mx-auto mb-3">
               <Check className="w-6 h-6" />
             </div>
             <h3 className="font-display text-xl font-bold text-ink mb-2">
