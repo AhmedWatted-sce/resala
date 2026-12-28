@@ -1,17 +1,24 @@
 import React, { useEffect, useState } from 'react';
+import { createPortal } from 'react-dom';
 import {
   Bell,
   Camera,
   Check,
+  ChevronDown,
+  ChevronUp,
   Copy,
   Download,
   FolderPlus,
+  Heart,
+  Maximize2,
   MessageCircle,
+  Minimize2,
   Pause,
   Play,
   Plus,
   RotateCcw,
   Share2,
+  Timer,
   X,
 } from 'lucide-react';
 import { FolderTone, QuoteItem, SavedFolder } from '../types';
@@ -491,86 +498,239 @@ export const IOSInstallModal: React.FC<{ open: boolean; onClose: () => void }> =
 interface ContemplationModalProps {
   quote: QuoteItem | null;
   onClose: () => void;
+  isLiked?: boolean;
+  onToggleLike?: () => void;
+  hasPrev?: boolean;
+  hasNext?: boolean;
+  onPrev?: () => void;
+  onNext?: () => void;
+  startWithTimer?: boolean;
 }
 
-export const ContemplationModal: React.FC<ContemplationModalProps> = ({ quote, onClose }) => {
+export const ContemplationModal: React.FC<ContemplationModalProps> = ({
+  quote,
+  onClose,
+  isLiked = false,
+  onToggleLike,
+  hasPrev = false,
+  hasNext = false,
+  onPrev,
+  onNext,
+  startWithTimer = false,
+}) => {
   const [secondsLeft, setSecondsLeft] = useState(60);
-  const [running, setRunning] = useState(true);
+  const [showTimer, setShowTimer] = useState(startWithTimer);
+  const [running, setRunning] = useState(startWithTimer);
+  const [isBrowserFullscreen, setIsBrowserFullscreen] = useState(false);
 
   useEffect(() => {
     setSecondsLeft(60);
-    setRunning(true);
-  }, [quote?.id]);
+    setShowTimer(startWithTimer);
+    setRunning(startWithTimer);
+  }, [quote?.id, startWithTimer]);
 
   useEffect(() => {
-    if (!quote || !running || secondsLeft <= 0) return;
+    if (!quote || !showTimer || !running || secondsLeft <= 0) return;
     const timer = window.setInterval(() => {
       setSecondsLeft((prev) => (prev <= 1 ? 0 : prev - 1));
     }, 1000);
     return () => window.clearInterval(timer);
-  }, [quote, running, secondsLeft]);
+  }, [quote, showTimer, running, secondsLeft]);
 
   useEffect(() => {
     if (!quote) return;
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') onClose();
+    const onFsChange = () => {
+      setIsBrowserFullscreen(Boolean(document.fullscreenElement));
     };
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        if (document.fullscreenElement) {
+          document.exitFullscreen().catch(() => {});
+        } else {
+          onClose();
+        }
+      } else if ((e.key === 'ArrowDown' || e.key === 'ArrowLeft') && hasNext && onNext) {
+        e.preventDefault();
+        onNext();
+      } else if ((e.key === 'ArrowUp' || e.key === 'ArrowRight') && hasPrev && onPrev) {
+        e.preventDefault();
+        onPrev();
+      }
+    };
+    document.addEventListener('fullscreenchange', onFsChange);
     window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
-  }, [quote, onClose]);
+    return () => {
+      document.removeEventListener('fullscreenchange', onFsChange);
+      window.removeEventListener('keydown', onKey);
+    };
+  }, [quote, onClose, hasPrev, hasNext, onPrev, onNext]);
+
+  const toggleBrowserFullscreen = async () => {
+    try {
+      if (!document.fullscreenElement) {
+        await document.documentElement.requestFullscreen();
+      } else {
+        await document.exitFullscreen();
+      }
+    } catch {
+      // Safe fallback inside restricted iframes
+    }
+  };
 
   if (!quote) return null;
 
   const mins = String(Math.floor(secondsLeft / 60)).padStart(2, '0');
   const secs = String(secondsLeft % 60).padStart(2, '0');
 
-  return (
-    <div className="fixed inset-0 z-50 bg-stationery flex flex-col items-center justify-between p-4 pt-safe pb-safe sm:p-8">
-      <div className="w-full max-w-md flex items-center justify-between pt-2 text-xs text-ink-soft">
-        <span>تأمل هادئ · <span className="text-brass-text font-semibold">{quote.category}</span></span>
-        <button
-          type="button"
-          onClick={onClose}
-          className="flex items-center gap-1.5 px-3 py-2 rounded-lg text-ink hover:bg-ink/[0.06] min-h-[40px] cursor-pointer"
-        >
-          <X className="w-4 h-4" />
-          <span>خروج</span>
-        </button>
-      </div>
-
-      <div className="flex-1 min-h-0 w-full max-w-md flex items-center justify-center py-4">
-        <div className="max-h-full max-w-full h-full p-2 bg-ivory rounded-2xl border border-line print-elevation flex items-center justify-center">
-          <QuotePrintCard quote={quote} variant="hero" />
+  return createPortal(
+    <div
+      role="dialog"
+      aria-modal="true"
+      aria-label="وضع القراءة بملء الشاشة"
+      className="fixed inset-0 z-[80] bg-stationery flex flex-col items-center justify-between p-4 pt-safe pb-safe sm:p-6 lg:p-8"
+    >
+      {/* Top quiet header */}
+      <div className="w-full max-w-2xl flex items-center justify-between pt-1 text-xs font-ui text-ink-soft">
+        <div className="flex items-center gap-2 min-w-0 truncate">
+          <span className="text-brass-text font-semibold">{quote.category}</span>
+          {quote.title && (
+            <>
+              <span aria-hidden="true" className="opacity-50">·</span>
+              <span className="text-ink font-medium truncate">{quote.title}</span>
+            </>
+          )}
         </div>
-      </div>
 
-      <div className="w-full max-w-md flex items-center justify-between border-t border-line pt-3 pb-2">
-        <span className="text-sm text-ink font-semibold tabular-nums">
-          {secondsLeft > 0 ? `${mins}:${secs}` : 'اكتملت دقيقة التأمل'}
-        </span>
-
-        <div className="flex items-center gap-1">
+        <div className="flex items-center gap-1 shrink-0">
           <button
             type="button"
-            onClick={() => setRunning((r) => !r)}
-            aria-label={running ? 'إيقاف مؤقت' : 'استئناف'}
-            className="w-10 h-10 rounded-lg hover:bg-ink/[0.06] text-ink flex items-center justify-center cursor-pointer"
+            onClick={toggleBrowserFullscreen}
+            aria-label={isBrowserFullscreen ? 'إنهاء ملء الشاشة' : 'توسيع الشاشة'}
+            title={isBrowserFullscreen ? 'إنهاء ملء الشاشة' : 'توسيع الشاشة'}
+            className="w-9 h-9 rounded-lg hover:bg-ivory border border-transparent hover:border-line text-ink-2 hover:text-ink flex items-center justify-center cursor-pointer transition-colors"
           >
-            {running ? <Pause className="w-4 h-4" /> : <Play className="w-4 h-4" />}
+            {isBrowserFullscreen ? (
+              <Minimize2 className="w-4 h-4" strokeWidth={1.8} />
+            ) : (
+              <Maximize2 className="w-4 h-4" strokeWidth={1.8} />
+            )}
           </button>
+
           <button
             type="button"
             onClick={() => {
-              setSecondsLeft(60);
-              setRunning(true);
+              if (document.fullscreenElement) {
+                document.exitFullscreen().catch(() => {});
+              }
+              onClose();
             }}
-            aria-label="إعادة ضبط المؤقت"
-            className="w-10 h-10 rounded-lg hover:bg-ink/[0.06] text-ink flex items-center justify-center cursor-pointer"
+            className="flex items-center gap-1.5 px-3 h-9 rounded-lg bg-ivory border border-line hover:border-brass text-ink text-xs font-medium cursor-pointer transition-colors"
           >
-            <RotateCcw className="w-4 h-4" />
+            <X className="w-3.5 h-3.5" />
+            <span>خروج</span>
           </button>
         </div>
       </div>
-    </div>
+
+      {/* Centered enlarged card */}
+      <div className="flex-1 min-h-0 w-full max-w-2xl flex items-center justify-center py-4 sm:py-6">
+        <div
+          key={quote.id}
+          className="h-full max-h-full max-w-full p-2 bg-ivory rounded-2xl border border-line print-elevation flex items-center justify-center animate-card-next"
+        >
+          <QuotePrintCard quote={quote} variant="fullscreen" />
+        </div>
+      </div>
+
+      {/* Calm bottom controls bar */}
+      <div className="w-full max-w-2xl flex items-center justify-between gap-3 border-t border-line pt-3 pb-1">
+        <div className="flex items-center gap-1.5">
+          <button
+            type="button"
+            onClick={() => {
+              setShowTimer((v) => {
+                const next = !v;
+                setRunning(next);
+                return next;
+              });
+            }}
+            className={`inline-flex items-center gap-1.5 h-9 px-3 rounded-lg border text-xs font-ui font-medium transition-colors cursor-pointer ${
+              showTimer
+                ? 'bg-ivory border-brass/50 text-ink'
+                : 'bg-transparent border-line text-ink-2 hover:text-ink hover:bg-ivory'
+            }`}
+          >
+            <Timer className="w-3.5 h-3.5 text-brass-text" strokeWidth={1.8} />
+            <span className="tabular-nums">
+              {showTimer ? (secondsLeft > 0 ? `${mins}:${secs}` : 'اكتملت الدقيقة') : 'مؤقت دقيقة'}
+            </span>
+          </button>
+
+          {showTimer && (
+            <>
+              <button
+                type="button"
+                onClick={() => setRunning((r) => !r)}
+                aria-label={running ? 'إيقاف مؤقت' : 'استئناف'}
+                className="w-9 h-9 rounded-lg hover:bg-ivory text-ink flex items-center justify-center cursor-pointer"
+              >
+                {running ? <Pause className="w-4 h-4" /> : <Play className="w-4 h-4" />}
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setSecondsLeft(60);
+                  setRunning(true);
+                }}
+                aria-label="إعادة ضبط المؤقت"
+                className="w-9 h-9 rounded-lg hover:bg-ivory text-ink flex items-center justify-center cursor-pointer"
+              >
+                <RotateCcw className="w-4 h-4" />
+              </button>
+            </>
+          )}
+        </div>
+
+        <div className="flex items-center gap-1.5">
+          {onToggleLike && (
+            <button
+              type="button"
+              onClick={onToggleLike}
+              aria-label={isLiked ? 'إزالة من المفضلة' : 'حفظ بالمفضلة'}
+              className={`w-9 h-9 rounded-lg border flex items-center justify-center transition-colors cursor-pointer ${
+                isLiked
+                  ? 'border-crimson/35 bg-crimson/10 text-crimson'
+                  : 'border-line bg-ivory text-ink-2 hover:text-ink'
+              }`}
+            >
+              <Heart className={`w-4 h-4 ${isLiked ? 'fill-crimson' : ''}`} strokeWidth={1.8} />
+            </button>
+          )}
+          {onPrev && onNext && (
+            <>
+              <button
+                type="button"
+                disabled={!hasPrev}
+                onClick={onPrev}
+                aria-label="الرسالة السابقة"
+                className="w-9 h-9 rounded-lg bg-ivory border border-line hover:border-brass text-ink disabled:opacity-30 flex items-center justify-center cursor-pointer transition-colors"
+              >
+                <ChevronUp className="w-4 h-4" />
+              </button>
+              <button
+                type="button"
+                disabled={!hasNext}
+                onClick={onNext}
+                aria-label="الرسالة التالية"
+                className="w-9 h-9 rounded-lg bg-ivory border border-line hover:border-brass text-ink disabled:opacity-30 flex items-center justify-center cursor-pointer transition-colors"
+              >
+                <ChevronDown className="w-4 h-4" />
+              </button>
+            </>
+          )}
+        </div>
+      </div>
+    </div>,
+    document.body
   );
 };

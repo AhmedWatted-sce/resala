@@ -200,7 +200,7 @@ export function App() {
       >
         {(activeTab === 'today' || activeTab === 'explore') && (
           <FeedView
-            initialViewMode={activeTab === 'explore' ? 'grid' : 'cinematic'}
+            initialViewMode={activeTab === 'explore' ? 'grid' : 'reflect'}
             likedIds={storage.likedIds}
             onToggleLike={handleToggleLike}
             onEnsureLiked={storage.ensureLiked}

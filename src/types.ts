@@ -10,7 +10,7 @@ export type QuoteCategory =
 
 export type ActiveTab = 'today' | 'explore' | 'studio' | 'favorites' | 'journal' | 'capsules';
 
-export type FeedViewMode = 'cinematic' | 'grid';
+export type FeedViewMode = 'focus' | 'reflect' | 'grid';
 
 export type AppLocale = 'ar';
 
