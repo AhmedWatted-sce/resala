@@ -43,6 +43,7 @@ interface JournalViewProps {
   onAddCapsule: (input: Omit<TimeCapsule, 'id' | 'createdAt'>) => void;
   onOpenCapsule: (id: string) => void;
   onDeleteCapsule: (id: string) => void;
+  initialSubTab?: 'entries' | 'calendar' | 'capsules';
   onToast: (msg: string) => void;
 }
 
@@ -71,9 +72,10 @@ export const JournalView: React.FC<JournalViewProps> = ({
   onAddCapsule,
   onOpenCapsule,
   onDeleteCapsule,
+  initialSubTab = 'entries',
   onToast,
 }) => {
-  const [subTab, setSubTab] = useState<'entries' | 'calendar' | 'capsules'>('entries');
+  const [subTab, setSubTab] = useState<'entries' | 'calendar' | 'capsules'>(initialSubTab);
   const [searchQuery, setSearchQuery] = useState('');
 
   // PIN lock prompt state

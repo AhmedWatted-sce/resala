@@ -14,11 +14,13 @@ import {
   ToastItem,
 } from './components/Modals';
 import { Navigation } from './components/Navigation';
+import { HelpModal, ProfileModal } from './components/NavigationModals';
 import { SettingsModal } from './components/SettingsModal';
 import { StudioView } from './components/StudioView';
 import { useAppStorage } from './hooks/useAppStorage';
 import { useOnlineStatus } from './hooks/useOnlineStatus';
 import { usePWAInstall } from './hooks/usePWAInstall';
+import { useSidebarState } from './hooks/useSidebarState';
 import { useTheme } from './hooks/useTheme';
 import { ActiveTab, QuoteItem, StudioRemixPayload } from './types';
 import { downloadImageUrl, resolveAssetPath } from './utils/media';
@@ -26,6 +28,8 @@ import { downloadImageUrl, resolveAssetPath } from './utils/media';
 export function App() {
   const [activeTab, setActiveTab] = useState<ActiveTab>('today');
   const [toasts, setToasts] = useState<ToastItem[]>([]);
+  const [profileModalOpen, setProfileModalOpen] = useState(false);
+  const [helpModalOpen, setHelpModalOpen] = useState(false);
   const [reminderModalOpen, setReminderModalOpen] = useState(false);
   const [settingsModalOpen, setSettingsModalOpen] = useState(false);
   const [iosInstallOpen, setIosInstallOpen] = useState(false);
@@ -38,6 +42,7 @@ export function App() {
   const storage = useAppStorage();
   const isOnline = useOnlineStatus();
   const pwa = usePWAInstall();
+  const sidebar = useSidebarState();
   const { theme, setTheme, toggleTheme } = useTheme();
 
   const dismissToast = useCallback((id: number) => {
@@ -158,11 +163,16 @@ export function App() {
       <Navigation
         activeTab={activeTab}
         onTabChange={setActiveTab}
+        isCollapsed={sidebar.isCollapsed}
+        onToggleCollapse={sidebar.toggleCollapsed}
         streakCount={storage.streakCount}
+        signature={storage.signature}
         reminderEnabled={storage.reminderEnabled}
         reminderTime={storage.reminderTime}
+        onOpenProfile={() => setProfileModalOpen(true)}
         onOpenReminder={() => setReminderModalOpen(true)}
         onOpenSettings={() => setSettingsModalOpen(true)}
+        onOpenHelp={() => setHelpModalOpen(true)}
         theme={theme}
         onToggleTheme={toggleTheme}
         isInstallable={pwa.isInstallable}
@@ -182,9 +192,15 @@ export function App() {
         </div>
       )}
 
-      <main key={activeTab} className="md:mr-[244px] min-h-[100dvh] animate-view-in">
-        {activeTab === 'today' && (
+      <main
+        key={activeTab}
+        className={`min-h-[100dvh] animate-view-in transition-[margin-right] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] ${
+          sidebar.isCollapsed ? 'md:mr-[76px]' : 'md:mr-[264px]'
+        }`}
+      >
+        {(activeTab === 'today' || activeTab === 'explore') && (
           <FeedView
+            initialViewMode={activeTab === 'explore' ? 'grid' : 'cinematic'}
             likedIds={storage.likedIds}
             onToggleLike={handleToggleLike}
             onEnsureLiked={storage.ensureLiked}
@@ -247,8 +263,9 @@ export function App() {
           />
         )}
 
-        {activeTab === 'journal' && (
+        {(activeTab === 'journal' || activeTab === 'capsules') && (
           <JournalView
+            initialSubTab={activeTab === 'capsules' ? 'capsules' : 'entries'}
             streakCount={storage.streakCount}
             likedIds={storage.likedIds}
             seenQuoteIds={storage.seenQuoteIds}
@@ -269,6 +286,28 @@ export function App() {
           />
         )}
       </main>
+
+      <ProfileModal
+        open={profileModalOpen}
+        onClose={() => setProfileModalOpen(false)}
+        signature={storage.signature}
+        onSignatureChange={storage.setSignature}
+        streakCount={storage.streakCount}
+        savedCount={storage.likedIds.length}
+        journalCount={storage.journalEntries.length}
+        creationsCount={storage.customCreations.length}
+        capsulesCount={storage.timeCapsules.length}
+        onOpenSettings={() => setSettingsModalOpen(true)}
+        onToast={showToast}
+      />
+
+      <HelpModal
+        open={helpModalOpen}
+        onClose={() => setHelpModalOpen(false)}
+        isIOS={pwa.isIOS}
+        isInstalled={pwa.isInstalled}
+        onOpenIOSInstall={() => setIosInstallOpen(true)}
+      />
 
       <ReminderModal
         open={reminderModalOpen}

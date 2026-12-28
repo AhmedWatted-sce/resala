@@ -53,6 +53,7 @@ interface FeedViewProps {
   onUnhideQuote: (quoteId: string) => void;
   onResetSeenCycle: () => void;
   visitedDays: string[];
+  initialViewMode?: FeedViewMode;
   onToast: (
     msg: string,
     options?: { actionLabel?: string; onAction?: () => void; durationMs?: number }
@@ -77,10 +78,11 @@ export const FeedView: React.FC<FeedViewProps> = ({
   onUnhideQuote,
   onResetSeenCycle,
   visitedDays,
+  initialViewMode = 'cinematic',
   onToast,
 }) => {
   const [selectedCategory, setSelectedCategory] = useState<'الكل' | QuoteCategory>('الكل');
-  const [viewMode, setViewMode] = useState<FeedViewMode>('cinematic');
+  const [viewMode, setViewMode] = useState<FeedViewMode>(initialViewMode);
   const [searchOpen, setSearchOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
   const [activeIndex, setActiveIndex] = useState(0);
@@ -484,9 +486,9 @@ export const FeedView: React.FC<FeedViewProps> = ({
         </div>
       ) : viewMode === 'cinematic' && currentQuote ? (
         <>
-          {/* MOBILE: Full-Focus Print Stage + Clean Action Bar Below */}
+          {/* MOBILE & TABLET PORTRAIT: Full-Focus Print Stage + Clean Action Bar Below */}
           <div
-            className="md:hidden flex-1 min-h-0 flex flex-col justify-between px-3.5 pt-2 pb-1.5"
+            className="lg:hidden flex-1 min-h-0 flex flex-col justify-between px-3.5 md:px-8 pt-2 pb-1.5 md:pb-4"
             onTouchStart={handleTouchStart}
             onTouchMove={handleTouchMove}
             onTouchEnd={handleTouchEnd}
@@ -556,7 +558,7 @@ export const FeedView: React.FC<FeedViewProps> = ({
             </div>
 
             {/* Refined Champagne Brass Progress Hairline (RTL) */}
-            <div className="shrink-0 w-full max-w-[390px] mx-auto mt-2.5 mb-0.5">
+            <div className="shrink-0 w-full max-w-[390px] md:max-w-[460px] mx-auto mt-2.5 mb-0.5">
               <div className="w-full h-[2px] bg-ink/[0.09] overflow-hidden rounded-full flex justify-start">
                 <div
                   className="h-full bg-brass rounded-full transition-[width] duration-200"
@@ -566,7 +568,7 @@ export const FeedView: React.FC<FeedViewProps> = ({
             </div>
 
             {/* Clean Thumb-Zone Action Strip Below Card */}
-            <div className="shrink-0 w-full max-w-[390px] mx-auto flex items-center justify-between gap-0.5 pt-1">
+            <div className="shrink-0 w-full max-w-[390px] md:max-w-[460px] mx-auto flex items-center justify-between gap-0.5 pt-1">
               <button
                 type="button"
                 onClick={() => onToggleLike(currentQuote.id)}
@@ -660,20 +662,20 @@ export const FeedView: React.FC<FeedViewProps> = ({
           </div>
 
           {/* DESKTOP: Fixed Full-Viewport Stage — Larger Centerpiece Card + Refined Companion */}
-          <div className="hidden md:grid flex-1 min-h-0 max-w-6xl w-full mx-auto px-8 lg:px-10 py-4 grid-cols-[minmax(0,1fr)_minmax(290px,360px)] gap-8 lg:gap-12 items-center overflow-hidden">
+          <div className="hidden lg:grid flex-1 min-h-0 max-w-6xl w-full mx-auto px-8 lg:px-10 py-4 grid-cols-[minmax(0,1fr)_minmax(290px,360px)] gap-8 lg:gap-12 items-center overflow-hidden">
             {/* Hero Framed Letter Print — Dominates viewport height */}
-            <div className="h-full min-h-0 flex flex-col items-center justify-center gap-3">
-              <div className="flex-1 min-h-0 w-full flex items-center justify-center">
+            <div className="h-full min-h-0 min-w-0 flex flex-col items-center justify-center gap-3">
+              <div className="flex-1 min-h-0 min-w-0 w-full flex items-center justify-center overflow-hidden">
                 <div
                   key={currentQuote.id}
                   onClick={() => handleCardDoubleTap(currentQuote)}
-                  className={`relative h-full max-h-full flex items-center justify-center select-none cursor-pointer ${
+                  className={`relative h-full max-h-full max-w-full flex items-center justify-center select-none cursor-pointer ${
                     transitionDir === 'next' ? 'animate-card-next' : 'animate-card-prev'
                   }`}
                 >
                   <div
-                    className={`h-full max-h-full p-1.5 bg-ivory rounded-2xl border border-line print-elevation flex items-center justify-center ${
-                      currentQuote.src ? '' : 'aspect-[9/16]'
+                    className={`h-full max-h-full max-w-full p-1.5 bg-ivory rounded-2xl border border-line print-elevation flex items-center justify-center ${
+                      currentQuote.src ? '' : 'aspect-[9/16] w-auto'
                     }`}
                   >
                     <QuotePrintCard

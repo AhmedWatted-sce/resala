@@ -8,7 +8,7 @@ export type QuoteCategory =
   | 'حكمة'
   | 'أدعية';
 
-export type ActiveTab = 'today' | 'studio' | 'favorites' | 'journal';
+export type ActiveTab = 'today' | 'explore' | 'studio' | 'favorites' | 'journal' | 'capsules';
 
 export type FeedViewMode = 'cinematic' | 'grid';
 
