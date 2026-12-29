@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { WifiOff } from 'lucide-react';
 import { AppearanceModal } from './components/AppearanceModal';
+import { ExploreView } from './components/ExploreView';
 import { FavoritesView } from './components/FavoritesView';
 import { FeedView } from './components/FeedView';
 import { JournalView } from './components/JournalView';
@@ -212,9 +213,9 @@ export function App() {
           sidebar.isCollapsed ? 'md:mr-[76px]' : 'md:mr-[264px]'
         }`}
       >
-        {(activeTab === 'today' || activeTab === 'explore') && (
+        {activeTab === 'today' && (
           <FeedView
-            initialViewMode={activeTab === 'explore' ? 'grid' : 'reflect'}
+            initialViewMode="reflect"
             likedIds={storage.likedIds}
             onToggleLike={handleToggleLike}
             onEnsureLiked={storage.ensureLiked}
@@ -232,6 +233,21 @@ export function App() {
             onUnhideQuote={storage.unhideQuote}
             onResetSeenCycle={storage.resetSeenCycle}
             visitedDays={storage.visitedDays}
+            onToast={showToast}
+          />
+        )}
+
+        {activeTab === 'explore' && (
+          <ExploreView
+            likedIds={storage.likedIds}
+            onToggleLike={handleToggleLike}
+            onShare={handleShareQuote}
+            onRemixInStudio={handleRemixInStudio}
+            reflections={storage.reflections}
+            onSaveReflection={storage.saveReflection}
+            seenQuoteIds={storage.seenQuoteIds}
+            hiddenQuoteIds={storage.hiddenQuoteIds}
+            onMarkSeen={storage.markQuoteSeen}
             onToast={showToast}
           />
         )}
