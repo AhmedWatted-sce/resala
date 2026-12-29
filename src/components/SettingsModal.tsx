@@ -1,28 +1,29 @@
 import React, { useState } from 'react';
 import {
   Bell,
+  ChevronLeft,
   Download,
   Globe,
   Lock,
-  Moon,
+  Palette,
   Plus,
   RotateCcw,
-  Sun,
   Trash2,
   Upload,
   X,
 } from 'lucide-react';
 import { CATEGORIES } from '../data/quotes';
-import { AppTheme } from '../hooks/useTheme';
 import { AppBackupPayload, QuoteCategory, ReminderRule } from '../types';
 import { downloadJsonFile } from '../utils/media';
 import { clearJournalPin, hasJournalPin, setJournalPin } from '../utils/pinLock';
+import { THEME_DEFINITIONS, ThemeDefinition, ThemeId } from '../utils/themes';
 
 interface SettingsModalProps {
   open: boolean;
   onClose: () => void;
-  theme: AppTheme;
-  onSetTheme: (theme: AppTheme) => void;
+  activeTheme: ThemeDefinition;
+  onSetTheme: (theme: ThemeId) => void;
+  onOpenAppearance: () => void;
   reminderRules: ReminderRule[];
   onAddReminder: (label: string, time: string, category: 'الكل' | QuoteCategory) => void;
   onUpdateReminder: (id: string, patch: Partial<ReminderRule>) => void;
@@ -40,8 +41,9 @@ interface SettingsModalProps {
 export const SettingsModal: React.FC<SettingsModalProps> = ({
   open,
   onClose,
-  theme,
+  activeTheme,
   onSetTheme,
+  onOpenAppearance,
   reminderRules,
   onAddReminder,
   onUpdateReminder,
@@ -139,52 +141,88 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
           </button>
         </div>
 
-        {/* Appearance / Theme Picker */}
+        {/* Appearance / Theme Picker (opens full 'المظهر' customization panel) */}
         <section className="flex flex-col gap-3">
-          <div className="flex items-center gap-2 text-sm font-bold text-ink">
-            {theme === 'dark' ? (
-              <Moon className="w-4 h-4 text-brass-text" />
-            ) : (
-              <Sun className="w-4 h-4 text-brass-text" />
-            )}
-            <span>مظهر التطبيق</span>
+          <div className="flex items-center justify-between gap-2">
+            <div className="flex items-center gap-2 text-sm font-bold text-ink">
+              <Palette className="w-4 h-4 text-brass-text" />
+              <span>المظهر</span>
+            </div>
+            <span className="text-[11px] text-ink-muted font-ui">
+              {activeTheme.name}
+            </span>
           </div>
-          <div className="grid grid-cols-2 gap-2.5">
-            <button
-              type="button"
-              onClick={() => onSetTheme('light')}
-              className={`flex items-center gap-3 p-3 rounded-xl border transition-all cursor-pointer text-right ${
-                theme === 'light'
-                  ? 'border-brass bg-canvas shadow-sm'
-                  : 'border-line bg-canvas/50 hover:border-brass/40'
-              }`}
-            >
-              <span className="w-9 h-9 rounded-lg bg-[#EFEBE2] border border-[#1B1917]/15 flex items-center justify-center shrink-0">
-                <Sun className="w-4 h-4 text-[#9A7B4F]" />
-              </span>
-              <span className="min-w-0">
-                <span className="block text-xs font-bold text-ink">فاتح عاجي</span>
-                <span className="block text-[11px] text-ink-muted">نهاري هادئ</span>
-              </span>
-            </button>
 
-            <button
-              type="button"
-              onClick={() => onSetTheme('dark')}
-              className={`flex items-center gap-3 p-3 rounded-xl border transition-all cursor-pointer text-right ${
-                theme === 'dark'
-                  ? 'border-brass bg-canvas shadow-sm'
-                  : 'border-line bg-canvas/50 hover:border-brass/40'
-              }`}
-            >
-              <span className="w-9 h-9 rounded-lg bg-[#0E0D0C] border border-[#C9A978]/40 flex items-center justify-center shrink-0">
-                <Moon className="w-4 h-4 text-[#C9A978]" />
-              </span>
-              <span className="min-w-0">
-                <span className="block text-xs font-bold text-ink">أسود مخملي</span>
-                <span className="block text-[11px] text-ink-muted">ليلي فاخر</span>
-              </span>
-            </button>
+          <button
+            type="button"
+            onClick={() => {
+              onClose();
+              onOpenAppearance();
+            }}
+            className="w-full flex items-center justify-between gap-3 p-3.5 rounded-xl bg-canvas border border-line hover:border-brass transition-colors cursor-pointer text-right"
+          >
+            <div className="flex items-center gap-3 min-w-0">
+              <div
+                style={{
+                  backgroundColor: activeTheme.preview.canvas,
+                  borderColor: activeTheme.preview.border,
+                }}
+                className="w-11 h-11 rounded-lg border flex items-center justify-center shrink-0 overflow-hidden p-1 gap-0.5"
+              >
+                <span
+                  style={{ backgroundColor: activeTheme.preview.rail }}
+                  className="w-2.5 h-full rounded-[3px]"
+                />
+                <span
+                  style={{
+                    backgroundColor: activeTheme.preview.surface,
+                    borderColor: activeTheme.preview.accent,
+                  }}
+                  className="flex-1 h-full rounded-[3px] border"
+                />
+              </div>
+              <div className="min-w-0">
+                <div className="text-xs font-bold text-ink truncate">
+                  تخصيص المظهر والخطوط
+                </div>
+                <div className="text-[11px] text-ink-soft truncate">
+                  7 سمات احترافية · مزامنة النظام · حجم الخط
+                </div>
+              </div>
+            </div>
+            <ChevronLeft className="w-4 h-4 text-ink-muted shrink-0" />
+          </button>
+
+          {/* Quick 7-theme swatch bar */}
+          <div className="flex items-center gap-2 overflow-x-auto no-scrollbar py-0.5">
+            {THEME_DEFINITIONS.map((t) => {
+              const active = t.id === activeTheme.id;
+              return (
+                <button
+                  key={t.id}
+                  type="button"
+                  title={t.name}
+                  aria-label={`تفعيل سمة ${t.name}`}
+                  aria-pressed={active}
+                  onClick={() => {
+                    onSetTheme(t.id);
+                    onToast(`تم تفعيل سمة «${t.name}»`);
+                  }}
+                  style={{
+                    backgroundColor: t.preview.canvas,
+                    borderColor: active ? t.preview.accent : t.preview.border,
+                  }}
+                  className={`w-8 h-8 rounded-full border-2 shrink-0 flex items-center justify-center transition-transform cursor-pointer ${
+                    active ? 'scale-110 ring-2 ring-brass/35' : 'hover:scale-105'
+                  }`}
+                >
+                  <span
+                    style={{ backgroundColor: t.preview.accent }}
+                    className="w-2.5 h-2.5 rounded-full"
+                  />
+                </button>
+              );
+            })}
           </div>
         </section>
 

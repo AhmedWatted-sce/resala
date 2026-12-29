@@ -51,10 +51,10 @@ export const ToastContainer: React.FC<{
       {toasts.map((t) => (
         <div
           key={t.id}
-          className="pointer-events-auto bg-cta-bg text-cta-fg px-4 py-2.5 rounded-lg text-xs font-semibold shadow-xl flex items-center justify-between gap-3 border border-ink/10"
+          className="pointer-events-auto bg-toast-bg text-toast-fg px-4 py-2.5 rounded-lg text-xs font-semibold shadow-xl flex items-center justify-between gap-3 border border-toast-border"
         >
           <div className="flex items-center gap-2 min-w-0">
-            <Check className="w-3.5 h-3.5 shrink-0 text-brass-light" strokeWidth={2.5} />
+            <Check className="w-3.5 h-3.5 shrink-0 text-toast-accent" strokeWidth={2.5} />
             <span className="truncate">{t.message}</span>
           </div>
           {t.actionLabel && t.onAction && (
@@ -64,7 +64,7 @@ export const ToastContainer: React.FC<{
                 t.onAction?.();
                 onDismiss?.(t.id);
               }}
-              className="shrink-0 px-2.5 py-1 rounded-md bg-cta-fg/15 hover:bg-cta-fg/25 text-cta-fg text-[11px] font-bold transition-colors cursor-pointer whitespace-nowrap"
+              className="shrink-0 px-2.5 py-1 rounded-md bg-toast-fg/15 hover:bg-toast-fg/25 text-toast-fg text-[11px] font-bold transition-colors cursor-pointer whitespace-nowrap"
             >
               {t.actionLabel}
             </button>

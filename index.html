@@ -20,13 +20,57 @@
   <script>
     (function () {
       try {
-        var t = localStorage.getItem('risala_theme_v1');
-        if (t === 'dark' || t === 'light') {
-          document.documentElement.setAttribute('data-theme', t);
-          if (t === 'dark') {
-            var m = document.querySelector('meta[name="theme-color"]');
-            if (m) m.setAttribute('content', '#0F0E0D');
+        var metaMap = {
+          'classic-ivory': ['#F7F5EF', false],
+          'obsidian-gold': ['#0F0E0D', true],
+          'olive-green': ['#F3F5EF', false],
+          'midnight-blue': ['#0E1420', true],
+          'minimal-white': ['#FAFAFB', false],
+          'warm-paper-brown': ['#EFE7DA', false],
+          'night-gray': ['#1A1C1F', true]
+        };
+        var fontMap = {
+          amiri: "'Amiri', 'Noto Naskh Arabic', Georgia, serif",
+          naskh: "'Noto Naskh Arabic', 'Amiri', Georgia, serif",
+          scheherazade: "'Scheherazade New', 'Amiri', Georgia, serif",
+          markazi: "'Markazi Text', 'Amiri', Georgia, serif",
+          tajawal: "'Tajawal', 'IBM Plex Sans Arabic', system-ui, sans-serif",
+          plex: "'IBM Plex Sans Arabic', 'Tajawal', system-ui, sans-serif",
+          cairo: "'Cairo', 'IBM Plex Sans Arabic', system-ui, sans-serif"
+        };
+        var root = document.documentElement;
+        var raw = localStorage.getItem('risala_appearance_v1');
+        var legacy = localStorage.getItem('risala_theme_v1');
+        var themeId = 'classic-ivory';
+        var prefs = null;
+        if (raw) {
+          prefs = JSON.parse(raw);
+          if (prefs && prefs.syncWithSystem && window.matchMedia) {
+            var osDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
+            themeId = osDark ? (prefs.preferredDarkTheme || 'obsidian-gold') : (prefs.preferredLightTheme || 'classic-ivory');
+          } else if (prefs && prefs.themeId && metaMap[prefs.themeId]) {
+            themeId = prefs.themeId;
           }
+        } else if (legacy === 'dark') {
+          themeId = 'obsidian-gold';
+        }
+        var info = metaMap[themeId] || metaMap['classic-ivory'];
+        root.setAttribute('data-theme', themeId);
+        if (info[1]) root.classList.add('dark'); else root.classList.remove('dark');
+        var m = document.querySelector('meta[name="theme-color"]');
+        if (m) m.setAttribute('content', info[0]);
+        if (prefs) {
+          if (prefs.fontFamily && fontMap[prefs.fontFamily]) {
+            root.style.setProperty('--app-font-quote', fontMap[prefs.fontFamily]);
+            root.style.setProperty('--app-font-display', fontMap[prefs.fontFamily]);
+          }
+          if (typeof prefs.fontScale === 'number') {
+            root.style.setProperty('--app-font-scale', String(Math.max(0.9, Math.min(1.3, prefs.fontScale))));
+          }
+          if (typeof prefs.lineHeight === 'number') {
+            root.style.setProperty('--app-line-height', String(Math.max(1.55, Math.min(2.25, prefs.lineHeight))));
+          }
+          if (prefs.reducedMotion) root.setAttribute('data-reduced-motion', 'true');
         }
       } catch (e) {}
     })();

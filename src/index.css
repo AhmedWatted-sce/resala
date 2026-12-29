@@ -1,4 +1,5 @@
 @import "tailwindcss";
+@custom-variant dark (&:where(.dark, .dark *));
 
 @theme inline {
   --color-canvas: var(--bg-canvas);
@@ -33,40 +34,49 @@
   --color-cta-hover: var(--btn-primary-hover);
   --color-cta-fg: var(--btn-primary-fg);
 
-  --font-display: 'Amiri', 'Noto Naskh Arabic', Georgia, serif;
-  --font-quote: 'Amiri', 'Noto Naskh Arabic', Georgia, serif;
+  --color-toast-bg: var(--toast-bg);
+  --color-toast-fg: var(--toast-fg);
+  --color-toast-border: var(--toast-border);
+  --color-toast-accent: var(--toast-accent);
+
+  --font-display: var(--app-font-display, 'Amiri', 'Noto Naskh Arabic', Georgia, serif);
+  --font-quote: var(--app-font-quote, 'Amiri', 'Noto Naskh Arabic', Georgia, serif);
   --font-ui: 'IBM Plex Sans Arabic', system-ui, -apple-system, sans-serif;
-  --font-body: 'Tajawal', 'IBM Plex Sans Arabic', system-ui, sans-serif;
+  --font-body: var(--app-font-body, 'Tajawal', 'IBM Plex Sans Arabic', system-ui, sans-serif);
 }
 
 @layer base {
-  :root {
+  /* ============================================================
+     1. العاجي الكلاسيكي (Default — Preserves Original Identity)
+     ============================================================ */
+  :root,
+  html[data-theme="classic-ivory"],
+  html[data-theme="light"] {
     color-scheme: light;
 
-    /* Requested Luxury Warm Palette */
     --bg-canvas: #f7f5ef;
     --bg-rail: #f0ede5;
     --bg-linen: #f0ede5;
     --bg-ivory: #fcfbf8;
     --bg-bar: #f0ede5;
     --bg-chip-muted: #ebe6da;
-    --bg-chip-hover: #e6e0d2;
+    --bg-chip-hover: #e4ded0;
     --bg-logo-frame: #e4ded2;
     --bg-img-frame: #eae5da;
     --scrim: rgba(33, 30, 26, 0.42);
 
     --ink-primary: #211e1a;
     --ink-hover: #35302a;
-    --ink-secondary: #686259;
-    --ink-soft: #686259;
-    --ink-muted: #706a60;
-    --ink-faint: #7c756b;
+    --ink-secondary: #5e584f;
+    --ink-soft: #635d54;
+    --ink-muted: #6d665c;
+    --ink-faint: #787166;
 
     --brass: #a58a5d;
-    --brass-text: #836a41;
+    --brass-text: #7d633a;
     --brass-light: #cab58f;
     --seal-crimson: #9b3732;
-    --sage: #586952;
+    --sage: #4f6349;
 
     --border-default: #e4ded2;
     --border-subtle: #ebe6db;
@@ -76,8 +86,20 @@
     --btn-primary-hover: #34302a;
     --btn-primary-fg: #fcfbf8;
 
+    --toast-bg: #211e1a;
+    --toast-fg: #fcfbf8;
+    --toast-border: #3a342c;
+    --toast-accent: #cab58f;
+
     --hairline: #e4ded2;
     --hairline-strong: #d4ccbd;
+
+    /* Dynamic Typography Controls */
+    --app-font-display: 'Amiri', 'Noto Naskh Arabic', Georgia, serif;
+    --app-font-quote: 'Amiri', 'Noto Naskh Arabic', Georgia, serif;
+    --app-font-body: 'Tajawal', 'IBM Plex Sans Arabic', system-ui, sans-serif;
+    --app-font-scale: 1;
+    --app-line-height: 1.9;
 
     /* 8px Spacing System Tokens */
     --space-1: 8px;
@@ -100,53 +122,326 @@
     --shadow-print: 0 18px 42px -18px rgba(33, 30, 26, 0.18), 0 4px 14px -6px rgba(33, 30, 26, 0.08);
     --shadow-dialog: 0 28px 64px -20px rgba(33, 30, 26, 0.24), 0 8px 20px -8px rgba(33, 30, 26, 0.08);
 
-    /* Motion */
     --ease-luxury: cubic-bezier(0.22, 1, 0.36, 1);
   }
 
+  /* ============================================================
+     2. الأسود والذهبي (Velvet Obsidian & Burnished Gold)
+     ============================================================ */
+  html[data-theme="obsidian-gold"],
   html[data-theme="dark"] {
     color-scheme: dark;
 
     --bg-canvas: #0f0e0d;
-    --bg-rail: #151412;
-    --bg-linen: #181614;
-    --bg-ivory: #1b1916;
-    --bg-bar: #151412;
-    --bg-chip-muted: #24221d;
-    --bg-chip-hover: #2c2923;
-    --bg-logo-frame: #27241f;
-    --bg-img-frame: #171614;
-    --scrim: rgba(0, 0, 0, 0.68);
+    --bg-rail: #151311;
+    --bg-linen: #191714;
+    --bg-ivory: #1d1b17;
+    --bg-bar: #151311;
+    --bg-chip-muted: #26231d;
+    --bg-chip-hover: #2f2b24;
+    --bg-logo-frame: #28241d;
+    --bg-img-frame: #181613;
+    --scrim: rgba(0, 0, 0, 0.72);
 
     --ink-primary: #f4efe6;
-    --ink-hover: #e6dfd2;
-    --ink-secondary: #c4bba9;
-    --ink-soft: #b6ad9b;
-    --ink-muted: #9e9586;
-    --ink-faint: #898072;
+    --ink-hover: #e7dfd1;
+    --ink-secondary: #c7bda9;
+    --ink-soft: #b8ae9c;
+    --ink-muted: #a39a89;
+    --ink-faint: #8e8575;
 
-    --brass: #c5a876;
-    --brass-text: #d6bc8e;
-    --brass-light: #e2cda5;
-    --seal-crimson: #da675f;
-    --sage: #8da184;
+    --brass: #c8aa73;
+    --brass-text: #dfc48f;
+    --brass-light: #e8d4ac;
+    --seal-crimson: #e07067;
+    --sage: #8ca582;
 
-    --border-default: #292621;
-    --border-subtle: #22201b;
-    --border-strong: #39352e;
+    --border-default: #2c2822;
+    --border-subtle: #23201b;
+    --border-strong: #3e382f;
 
-    --btn-primary-bg: #c5a876;
-    --btn-primary-hover: #d5ba8a;
-    --btn-primary-fg: #151311;
+    --btn-primary-bg: #c8aa73;
+    --btn-primary-hover: #d7bc88;
+    --btn-primary-fg: #15120e;
 
-    --hairline: #292621;
-    --hairline-strong: #39352e;
+    --toast-bg: #24201a;
+    --toast-fg: #f4efe6;
+    --toast-border: #433a2c;
+    --toast-accent: #dfc48f;
 
-    --shadow-xs: 0 1px 2px rgba(0, 0, 0, 0.35);
-    --shadow-sm: 0 4px 14px -4px rgba(0, 0, 0, 0.45);
-    --shadow-md: 0 14px 32px -12px rgba(0, 0, 0, 0.58);
-    --shadow-print: 0 28px 64px -20px rgba(0, 0, 0, 0.8), 0 0 0 1px rgba(197, 168, 118, 0.16);
-    --shadow-dialog: 0 32px 72px -18px rgba(0, 0, 0, 0.82), 0 0 0 1px rgba(197, 168, 118, 0.12);
+    --hairline: #2c2822;
+    --hairline-strong: #3e382f;
+
+    --shadow-xs: 0 1px 2px rgba(0, 0, 0, 0.36);
+    --shadow-sm: 0 4px 14px -4px rgba(0, 0, 0, 0.48);
+    --shadow-md: 0 14px 32px -12px rgba(0, 0, 0, 0.6);
+    --shadow-print: 0 28px 64px -20px rgba(0, 0, 0, 0.82), 0 0 0 1px rgba(200, 170, 115, 0.16);
+    --shadow-dialog: 0 32px 72px -18px rgba(0, 0, 0, 0.84), 0 0 0 1px rgba(200, 170, 115, 0.14);
+  }
+
+  /* ============================================================
+     3. الأخضر الزيتوني (Botanical Linen & Mediterranean Olive)
+     ============================================================ */
+  html[data-theme="olive-green"] {
+    color-scheme: light;
+
+    --bg-canvas: #f3f5ef;
+    --bg-rail: #e8ece1;
+    --bg-linen: #ebf0e4;
+    --bg-ivory: #fafbf7;
+    --bg-bar: #e8ece1;
+    --bg-chip-muted: #e1e7d7;
+    --bg-chip-hover: #d6dec9;
+    --bg-logo-frame: #d8dfcd;
+    --bg-img-frame: #e3e8da;
+    --scrim: rgba(30, 36, 28, 0.44);
+
+    --ink-primary: #1e241c;
+    --ink-hover: #2d3629;
+    --ink-secondary: #4c5647;
+    --ink-soft: #535e4e;
+    --ink-muted: #5c6756;
+    --ink-faint: #6a7463;
+
+    --brass: #556b45;
+    --brass-text: #3f5432;
+    --brass-light: #8ba07b;
+    --seal-crimson: #a34237;
+    --sage: #415f38;
+
+    --border-default: #d5dccb;
+    --border-subtle: #e0e6d7;
+    --border-strong: #bfcaad;
+
+    --btn-primary-bg: #2f4026;
+    --btn-primary-hover: #3e5333;
+    --btn-primary-fg: #fafbf7;
+
+    --toast-bg: #26331f;
+    --toast-fg: #f6f8f2;
+    --toast-border: #3e5233;
+    --toast-accent: #b5c8a4;
+
+    --hairline: #d5dccb;
+    --hairline-strong: #bfcaad;
+
+    --shadow-xs: 0 1px 2px rgba(30, 36, 28, 0.05);
+    --shadow-sm: 0 4px 12px -4px rgba(30, 36, 28, 0.08), 0 1px 3px rgba(30, 36, 28, 0.04);
+    --shadow-md: 0 12px 28px -12px rgba(30, 36, 28, 0.12), 0 4px 10px -4px rgba(30, 36, 28, 0.05);
+    --shadow-print: 0 18px 42px -18px rgba(30, 36, 28, 0.2), 0 4px 14px -6px rgba(30, 36, 28, 0.08);
+    --shadow-dialog: 0 28px 64px -20px rgba(30, 36, 28, 0.24), 0 8px 20px -8px rgba(30, 36, 28, 0.08);
+  }
+
+  /* ============================================================
+     4. الأزرق الليلي (Celestial Midnight Navy & Moonlight)
+     ============================================================ */
+  html[data-theme="midnight-blue"] {
+    color-scheme: dark;
+
+    --bg-canvas: #0e1420;
+    --bg-rail: #121a28;
+    --bg-linen: #162030;
+    --bg-ivory: #192436;
+    --bg-bar: #121a28;
+    --bg-chip-muted: #212e44;
+    --bg-chip-hover: #293954;
+    --bg-logo-frame: #202d42;
+    --bg-img-frame: #151f2f;
+    --scrim: rgba(4, 8, 16, 0.72);
+
+    --ink-primary: #edf1f7;
+    --ink-hover: #dde5f0;
+    --ink-secondary: #b7c4d8;
+    --ink-soft: #a4b4cc;
+    --ink-muted: #93a3bc;
+    --ink-faint: #7e8fa8;
+
+    --brass: #7ca0cc;
+    --brass-text: #a1c0e6;
+    --brass-light: #c6d9f0;
+    --seal-crimson: #e57a7a;
+    --sage: #7eb598;
+
+    --border-default: #253247;
+    --border-subtle: #1e293c;
+    --border-strong: #344560;
+
+    --btn-primary-bg: #7ca0cc;
+    --btn-primary-hover: #92b4dc;
+    --btn-primary-fg: #0c121c;
+
+    --toast-bg: #1b273a;
+    --toast-fg: #edf1f7;
+    --toast-border: #344865;
+    --toast-accent: #a1c0e6;
+
+    --hairline: #253247;
+    --hairline-strong: #344560;
+
+    --shadow-xs: 0 1px 2px rgba(4, 8, 18, 0.4);
+    --shadow-sm: 0 4px 14px -4px rgba(4, 8, 18, 0.5);
+    --shadow-md: 0 14px 32px -12px rgba(4, 8, 18, 0.62);
+    --shadow-print: 0 28px 64px -20px rgba(3, 7, 16, 0.8), 0 0 0 1px rgba(124, 160, 204, 0.18);
+    --shadow-dialog: 0 32px 72px -18px rgba(3, 7, 16, 0.84), 0 0 0 1px rgba(124, 160, 204, 0.16);
+  }
+
+  /* ============================================================
+     5. الأبيض البسيط (Gallery Minimalist Pure White & Slate)
+     ============================================================ */
+  html[data-theme="minimal-white"] {
+    color-scheme: light;
+
+    --bg-canvas: #fafafb;
+    --bg-rail: #f2f3f5;
+    --bg-linen: #f4f5f7;
+    --bg-ivory: #ffffff;
+    --bg-bar: #f2f3f5;
+    --bg-chip-muted: #ebedf0;
+    --bg-chip-hover: #e2e5e9;
+    --bg-logo-frame: #e5e7eb;
+    --bg-img-frame: #f0f1f4;
+    --scrim: rgba(20, 22, 25, 0.4);
+
+    --ink-primary: #141619;
+    --ink-hover: #2a2e34;
+    --ink-secondary: #4a4f57;
+    --ink-soft: #535962;
+    --ink-muted: #5c626b;
+    --ink-faint: #6e747e;
+
+    --brass: #4f5661;
+    --brass-text: #2f343d;
+    --brass-light: #8e95a0;
+    --seal-crimson: #b03636;
+    --sage: #3f6a52;
+
+    --border-default: #e4e6eb;
+    --border-subtle: #eceef2;
+    --border-strong: #cfd3db;
+
+    --btn-primary-bg: #141619;
+    --btn-primary-hover: #292d33;
+    --btn-primary-fg: #ffffff;
+
+    --toast-bg: #141619;
+    --toast-fg: #ffffff;
+    --toast-border: #2c3038;
+    --toast-accent: #c5cad2;
+
+    --hairline: #e4e6eb;
+    --hairline-strong: #cfd3db;
+
+    --shadow-xs: 0 1px 2px rgba(20, 22, 25, 0.04);
+    --shadow-sm: 0 4px 12px -4px rgba(20, 22, 25, 0.06), 0 1px 3px rgba(20, 22, 25, 0.03);
+    --shadow-md: 0 12px 28px -12px rgba(20, 22, 25, 0.1), 0 4px 10px -4px rgba(20, 22, 25, 0.04);
+    --shadow-print: 0 18px 40px -18px rgba(20, 22, 25, 0.14), 0 4px 12px -6px rgba(20, 22, 25, 0.06);
+    --shadow-dialog: 0 28px 64px -20px rgba(20, 22, 25, 0.2), 0 8px 20px -8px rgba(20, 22, 25, 0.06);
+  }
+
+  /* ============================================================
+     6. البني الورقي (Archival Manuscript Paper & Espresso)
+     ============================================================ */
+  html[data-theme="warm-paper-brown"] {
+    color-scheme: light;
+
+    --bg-canvas: #efe7da;
+    --bg-rail: #e5d9c7;
+    --bg-linen: #e8ddcc;
+    --bg-ivory: #f8f2e8;
+    --bg-bar: #e5d9c7;
+    --bg-chip-muted: #dfd2bc;
+    --bg-chip-hover: #d5c5ac;
+    --bg-logo-frame: #d8c8b0;
+    --bg-img-frame: #e2d5c1;
+    --scrim: rgba(45, 33, 24, 0.46);
+
+    --ink-primary: #2d2118;
+    --ink-hover: #423124;
+    --ink-secondary: #614c3b;
+    --ink-soft: #67513f;
+    --ink-muted: #6f5846;
+    --ink-faint: #7c6552;
+
+    --brass: #8f633c;
+    --brass-text: #6f4929;
+    --brass-light: #ba9068;
+    --seal-crimson: #9b3a32;
+    --sage: #526447;
+
+    --border-default: #d4c4ad;
+    --border-subtle: #dfd2be;
+    --border-strong: #bea88b;
+
+    --btn-primary-bg: #442e1f;
+    --btn-primary-hover: #573c29;
+    --btn-primary-fg: #fbf6ee;
+
+    --toast-bg: #3b271a;
+    --toast-fg: #faf3e8;
+    --toast-border: #593d2a;
+    --toast-accent: #d9b28b;
+
+    --hairline: #d4c4ad;
+    --hairline-strong: #bea88b;
+
+    --shadow-xs: 0 1px 2px rgba(45, 33, 24, 0.06);
+    --shadow-sm: 0 4px 12px -4px rgba(45, 33, 24, 0.09), 0 1px 3px rgba(45, 33, 24, 0.05);
+    --shadow-md: 0 12px 28px -12px rgba(45, 33, 24, 0.14), 0 4px 10px -4px rgba(45, 33, 24, 0.06);
+    --shadow-print: 0 18px 42px -18px rgba(45, 33, 24, 0.22), 0 4px 14px -6px rgba(45, 33, 24, 0.1);
+    --shadow-dialog: 0 28px 64px -20px rgba(45, 33, 24, 0.28), 0 8px 20px -8px rgba(45, 33, 24, 0.1);
+  }
+
+  /* ============================================================
+     7. الرمادي الليلي (Architectural Graphite & Soft Pewter)
+     ============================================================ */
+  html[data-theme="night-gray"] {
+    color-scheme: dark;
+
+    --bg-canvas: #1a1c1f;
+    --bg-rail: #202327;
+    --bg-linen: #24272c;
+    --bg-ivory: #282b31;
+    --bg-bar: #202327;
+    --bg-chip-muted: #31353c;
+    --bg-chip-hover: #3a3f47;
+    --bg-logo-frame: #32363e;
+    --bg-img-frame: #22252a;
+    --scrim: rgba(8, 9, 11, 0.68);
+
+    --ink-primary: #eceef0;
+    --ink-hover: #dce0e4;
+    --ink-secondary: #bec3c9;
+    --ink-soft: #adb3bb;
+    --ink-muted: #9ea5ae;
+    --ink-faint: #8b929b;
+
+    --brass: #a8b1bc;
+    --brass-text: #c7cfd8;
+    --brass-light: #dde3ea;
+    --seal-crimson: #df7670;
+    --sage: #8cb397;
+
+    --border-default: #353941;
+    --border-subtle: #2d3138;
+    --border-strong: #464c56;
+
+    --btn-primary-bg: #dce1e7;
+    --btn-primary-hover: #eef1f4;
+    --btn-primary-fg: #181a1d;
+
+    --toast-bg: #2b2f36;
+    --toast-fg: #eceef0;
+    --toast-border: #434953;
+    --toast-accent: #c7cfd8;
+
+    --hairline: #353941;
+    --hairline-strong: #464c56;
+
+    --shadow-xs: 0 1px 2px rgba(0, 0, 0, 0.3);
+    --shadow-sm: 0 4px 14px -4px rgba(0, 0, 0, 0.42);
+    --shadow-md: 0 14px 32px -12px rgba(0, 0, 0, 0.54);
+    --shadow-print: 0 26px 58px -20px rgba(0, 0, 0, 0.68), 0 0 0 1px rgba(168, 177, 188, 0.14);
+    --shadow-dialog: 0 32px 72px -18px rgba(0, 0, 0, 0.74), 0 0 0 1px rgba(168, 177, 188, 0.14);
   }
 
   html,
@@ -164,7 +459,6 @@
     transition: background-color 220ms var(--ease-luxury), color 220ms var(--ease-luxury);
   }
 
-  /* Headings: Classical editorial serif with generous diacritic clearance */
   h1,
   h2,
   h3,
@@ -175,7 +469,6 @@
     text-wrap: balance;
   }
 
-  /* UI controls strictly in crisp Arabic UI sans */
   button,
   nav,
   label,
@@ -203,18 +496,39 @@
     outline-offset: 2px;
   }
 
-  /* Unified refined dropdown appearance */
+  /* Theme-coordinated dropdown chevrons */
   select {
     appearance: none;
     -webkit-appearance: none;
-    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='%23836A41' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='%237D633A' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
     background-repeat: no-repeat;
     background-position: left 10px center;
     padding-left: 30px;
   }
 
+  html[data-theme="obsidian-gold"] select,
   html[data-theme="dark"] select {
-    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='%23C5A876' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='%23DFC48F' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+  }
+
+  html[data-theme="olive-green"] select {
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='%233F5432' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+  }
+
+  html[data-theme="midnight-blue"] select {
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='%23A1C0E6' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+  }
+
+  html[data-theme="minimal-white"] select {
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='%232F343D' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+  }
+
+  html[data-theme="warm-paper-brown"] select {
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='%236F4929' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+  }
+
+  html[data-theme="night-gray"] select {
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='%23C7CFD8' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
   }
 }
 
@@ -222,8 +536,13 @@
 @layer components {
   .font-quote {
     font-family: var(--font-quote);
-    line-height: 1.9;
+    line-height: var(--app-line-height, 1.9);
     padding-block: 0.16em;
+  }
+
+  .reading-scale {
+    font-size: calc(1em * var(--app-font-scale, 1));
+    line-height: var(--app-line-height, 1.9);
   }
 
   .font-ui {
@@ -324,11 +643,50 @@
   .ds-input:focus {
     outline: none;
     border-color: var(--brass);
-    box-shadow: 0 0 0 3px color-mix(in srgb, var(--brass) 14%, transparent);
+    box-shadow: 0 0 0 3px color-mix(in srgb, var(--brass) 16%, transparent);
   }
 
   .ds-input-surface {
     background-color: var(--bg-canvas);
+  }
+
+  /* Custom refined range slider coordinated to active theme */
+  .ds-slider {
+    -webkit-appearance: none;
+    appearance: none;
+    width: 100%;
+    height: 4px;
+    border-radius: 9999px;
+    background: var(--border-strong);
+    outline: none;
+    cursor: pointer;
+  }
+
+  .ds-slider::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    appearance: none;
+    width: 16px;
+    height: 16px;
+    border-radius: 9999px;
+    background: var(--btn-primary-bg);
+    border: 2px solid var(--bg-ivory);
+    box-shadow: 0 1px 4px rgba(0, 0, 0, 0.25);
+    cursor: pointer;
+    transition: transform 140ms var(--ease-luxury);
+  }
+
+  .ds-slider::-webkit-slider-thumb:hover {
+    transform: scale(1.12);
+  }
+
+  .ds-slider::-moz-range-thumb {
+    width: 16px;
+    height: 16px;
+    border-radius: 9999px;
+    background: var(--btn-primary-bg);
+    border: 2px solid var(--bg-ivory);
+    box-shadow: 0 1px 4px rgba(0, 0, 0, 0.25);
+    cursor: pointer;
   }
 }
 
@@ -357,7 +715,6 @@
   padding-bottom: env(safe-area-inset-bottom, 0px);
 }
 
-/* Mobile fixed-chrome offsets honoring iOS Dynamic Island & Home Indicator */
 .mobile-top-offset {
   padding-top: calc(env(safe-area-inset-top, 0px) + 52px);
 }
@@ -371,17 +728,14 @@
   padding-bottom: calc(env(safe-area-inset-bottom, 0px) + 60px);
 }
 
-/* Clean solid luxury stationery background (no excessive gradients) */
 .bg-stationery {
   background-color: var(--bg-canvas);
 }
 
-/* Museum-grade archival print frame elevation */
 .print-elevation {
   box-shadow: var(--shadow-print);
 }
 
-/* Minimal champagne scrollbar */
 ::-webkit-scrollbar {
   width: 5px;
   height: 5px;
@@ -463,6 +817,15 @@
 
 .animate-view-in {
   animation: viewFade 0.18s var(--ease-luxury) forwards;
+}
+
+html[data-reduced-motion="true"] *,
+html[data-reduced-motion="true"] *::before,
+html[data-reduced-motion="true"] *::after {
+  animation-duration: 0.01ms !important;
+  animation-iteration-count: 1 !important;
+  transition-duration: 0.01ms !important;
+  scroll-behavior: auto !important;
 }
 
 @media (prefers-reduced-motion: reduce) {

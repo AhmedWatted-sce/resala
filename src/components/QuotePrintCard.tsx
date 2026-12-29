@@ -116,9 +116,15 @@ export const QuotePrintCard: React.FC<QuotePrintCardProps> = ({
         />
       </div>
 
-      {/* Adaptive quote body — balanced wrapping & generous diacritic clearance */}
-      <div className="my-auto py-2 sm:py-4 z-10 w-full max-w-[94%] min-h-0 flex items-center justify-center">
-        <p className={`font-quote font-normal py-1.5 text-balance break-words ${adaptiveType}`}>
+      {/* Adaptive quote body — balanced wrapping, user typography prefs & generous diacritic clearance */}
+      <div
+        style={{ fontSize: 'calc(100% * var(--app-font-scale, 1))' }}
+        className="my-auto py-2 sm:py-4 z-10 w-full max-w-[94%] min-h-0 flex items-center justify-center"
+      >
+        <p
+          style={{ lineHeight: 'var(--app-line-height, 1.9)' }}
+          className={`font-quote font-normal py-1.5 text-balance break-words ${adaptiveType}`}
+        >
           {quote.text}
         </p>
       </div>

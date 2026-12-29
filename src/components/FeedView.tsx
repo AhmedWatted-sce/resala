@@ -1350,7 +1350,7 @@ export const FeedView: React.FC<FeedViewProps> = ({
                       onClick={() => handleSaveNote(currentQuote.id, noteDraft)}
                       className={`inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-xs font-semibold min-h-[36px] cursor-pointer whitespace-nowrap transition-all duration-150 ${
                         justSavedNote
-                          ? 'bg-sage text-white shadow-[var(--shadow-xs)]'
+                          ? 'bg-sage text-cta-fg shadow-[var(--shadow-xs)]'
                           : 'ds-btn-primary'
                       }`}
                     >

@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { WifiOff } from 'lucide-react';
+import { AppearanceModal } from './components/AppearanceModal';
 import { FavoritesView } from './components/FavoritesView';
 import { FeedView } from './components/FeedView';
 import { JournalView } from './components/JournalView';
@@ -29,6 +30,7 @@ export function App() {
   const [activeTab, setActiveTab] = useState<ActiveTab>('today');
   const [toasts, setToasts] = useState<ToastItem[]>([]);
   const [profileModalOpen, setProfileModalOpen] = useState(false);
+  const [appearanceModalOpen, setAppearanceModalOpen] = useState(false);
   const [helpModalOpen, setHelpModalOpen] = useState(false);
   const [reminderModalOpen, setReminderModalOpen] = useState(false);
   const [settingsModalOpen, setSettingsModalOpen] = useState(false);
@@ -43,7 +45,17 @@ export function App() {
   const isOnline = useOnlineStatus();
   const pwa = usePWAInstall();
   const sidebar = useSidebarState();
-  const { theme, setTheme, toggleTheme } = useTheme();
+  const {
+    activeTheme,
+    isDark,
+    preferences,
+    systemPrefersDark,
+    setTheme,
+    toggleTheme,
+    startLivePreview,
+    commitPreferences,
+    revertPreview,
+  } = useTheme();
 
   const dismissToast = useCallback((id: number) => {
     setToasts((prev) => prev.filter((t) => t.id !== id));
@@ -172,8 +184,10 @@ export function App() {
         onOpenProfile={() => setProfileModalOpen(true)}
         onOpenReminder={() => setReminderModalOpen(true)}
         onOpenSettings={() => setSettingsModalOpen(true)}
+        onOpenAppearance={() => setAppearanceModalOpen(true)}
         onOpenHelp={() => setHelpModalOpen(true)}
-        theme={theme}
+        themeName={activeTheme.name}
+        isDark={isDark}
         onToggleTheme={toggleTheme}
         isInstallable={pwa.isInstallable}
         isIOS={pwa.isIOS}
@@ -319,11 +333,28 @@ export function App() {
         onOpenSettings={() => setSettingsModalOpen(true)}
       />
 
+      <AppearanceModal
+        open={appearanceModalOpen}
+        savedPreferences={preferences}
+        systemPrefersDark={systemPrefersDark}
+        onLivePreview={startLivePreview}
+        onApply={(next) => {
+          commitPreferences(next);
+          setAppearanceModalOpen(false);
+        }}
+        onCancel={() => {
+          revertPreview();
+          setAppearanceModalOpen(false);
+        }}
+        onToast={showToast}
+      />
+
       <SettingsModal
         open={settingsModalOpen}
         onClose={() => setSettingsModalOpen(false)}
-        theme={theme}
+        activeTheme={activeTheme}
         onSetTheme={setTheme}
+        onOpenAppearance={() => setAppearanceModalOpen(true)}
         reminderRules={storage.reminderRules}
         onAddReminder={storage.addReminderRule}
         onUpdateReminder={storage.updateReminderRule}

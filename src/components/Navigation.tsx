@@ -14,13 +14,13 @@ import {
   Mail,
   Menu,
   Moon,
+  Palette,
   PenLine,
   Settings,
   Sun,
   User,
   X,
 } from 'lucide-react';
-import { AppTheme } from '../hooks/useTheme';
 import { ActiveTab } from '../types';
 import { resolveAssetPath } from '../utils/media';
 import {
@@ -45,8 +45,10 @@ interface NavigationProps {
   onOpenProfile: () => void;
   onOpenReminder: () => void;
   onOpenSettings: () => void;
+  onOpenAppearance: () => void;
   onOpenHelp: () => void;
-  theme: AppTheme;
+  themeName: string;
+  isDark: boolean;
   onToggleTheme: () => void;
   isInstallable: boolean;
   isIOS: boolean;
@@ -94,8 +96,10 @@ export const Navigation: React.FC<NavigationProps> = ({
   onOpenProfile,
   onOpenReminder,
   onOpenSettings,
+  onOpenAppearance,
   onOpenHelp,
-  theme,
+  themeName,
+  isDark,
   onToggleTheme,
   isInstallable,
   isIOS,
@@ -108,7 +112,6 @@ export const Navigation: React.FC<NavigationProps> = ({
 
   const showInstall = shouldShowInstallAction(isInstalled, isInstallable, isIOS);
   const logoSrc = resolveAssetPath('images/icon.png');
-  const isDark = theme === 'dark';
   const streakLabel = formatArabicStreak(streakCount);
   const userInitial = getSignatureInitial(signature);
   const userDisplayName = signature.trim() || 'مساحتك الخاصة';
@@ -365,19 +368,15 @@ export const Navigation: React.FC<NavigationProps> = ({
                 <button
                   type="button"
                   role="menuitem"
-                  onClick={() => runDesktopSecondary(onToggleTheme)}
+                  onClick={() => runDesktopSecondary(onOpenAppearance)}
                   className="w-full flex items-center justify-between gap-2 px-2.5 h-[36px] rounded-lg font-ui text-xs font-medium text-ink hover:bg-canvas transition-colors text-right cursor-pointer"
                 >
                   <span className="flex items-center gap-2.5 min-w-0">
-                    {isDark ? (
-                      <Sun className="w-4 h-4 text-brass-text shrink-0" strokeWidth={1.8} />
-                    ) : (
-                      <Moon className="w-4 h-4 text-brass-text shrink-0" strokeWidth={1.8} />
-                    )}
+                    <Palette className="w-4 h-4 text-brass-text shrink-0" strokeWidth={1.8} />
                     <span>المظهر</span>
                   </span>
-                  <span className="text-[11px] font-semibold text-brass-text">
-                    {isDark ? 'داكن' : 'فاتح'}
+                  <span className="text-[10.5px] font-semibold text-brass-text truncate max-w-[96px]">
+                    {themeName}
                   </span>
                 </button>
 
@@ -620,19 +619,15 @@ export const Navigation: React.FC<NavigationProps> = ({
 
               <button
                 type="button"
-                onClick={() => runMobileSecondary(onToggleTheme)}
+                onClick={() => runMobileSecondary(onOpenAppearance)}
                 className="w-full flex items-center justify-between gap-3 px-3 h-[42px] rounded-lg hover:bg-canvas text-right font-ui text-sm text-ink cursor-pointer"
               >
                 <span className="flex items-center gap-2.5">
-                  {isDark ? (
-                    <Sun className="w-[18px] h-[18px] text-brass-text" strokeWidth={1.8} />
-                  ) : (
-                    <Moon className="w-[18px] h-[18px] text-brass-text" strokeWidth={1.8} />
-                  )}
+                  <Palette className="w-[18px] h-[18px] text-brass-text" strokeWidth={1.8} />
                   <span>المظهر</span>
                 </span>
-                <span className="text-xs font-semibold text-brass-text">
-                  {isDark ? 'داكن' : 'فاتح'}
+                <span className="text-[11px] font-semibold text-brass-text truncate max-w-[116px]">
+                  {themeName}
                 </span>
               </button>
 
