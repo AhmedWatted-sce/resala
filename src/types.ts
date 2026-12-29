@@ -106,6 +106,10 @@ export type ShapeKind = 'circle' | 'square' | 'line' | 'ring';
 export interface StudioLayer {
   id: string;
   type: StudioLayerType;
+  name?: string;
+  locked?: boolean;
+  hidden?: boolean;
+  groupId?: string;
   x: number;
   y: number;
   scale: number;

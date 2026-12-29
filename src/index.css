@@ -811,12 +811,12 @@
   }
   100% {
     opacity: 1;
-    transform: translate3d(0, 0, 0);
+    transform: none;
   }
 }
 
 .animate-view-in {
-  animation: viewFade 0.18s var(--ease-luxury) forwards;
+  animation: viewFade 0.18s var(--ease-luxury);
 }
 
 html[data-reduced-motion="true"] *,
