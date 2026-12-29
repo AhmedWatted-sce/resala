@@ -326,5 +326,8 @@ export function getLayerDisplayLabel(layer: StudioLayer): string {
     const map = { circle: 'دائرة', square: 'مربع', line: 'خط فاصل', ring: 'حلقة' };
     return map[layer.shapeKind || 'circle'] || 'شكل هندسي';
   }
+  if (layer.type === 'ornament') return layer.name || 'زخرفة فنية';
+  if (layer.type === 'qr') return `رمز QR (${(layer.qrValue || '').slice(0, 14) || 'رابط'})`;
+  if (layer.type === 'handle') return layer.handleText || 'حساب تواصل';
   return 'صورة مضافة';
 }

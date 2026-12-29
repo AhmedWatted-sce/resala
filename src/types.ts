@@ -99,9 +99,33 @@ export interface ReminderRule {
 
 export type CanvasRatio = '9/16' | '1/1' | '4/5' | '16/9';
 
-export type StudioLayerType = 'text' | 'icon' | 'shape' | 'image';
+export type StudioLayerType =
+  | 'text'
+  | 'icon'
+  | 'shape'
+  | 'image'
+  | 'ornament'
+  | 'qr'
+  | 'handle';
 
 export type ShapeKind = 'circle' | 'square' | 'line' | 'ring';
+
+export type SocialPlatform =
+  | 'instagram'
+  | 'x'
+  | 'tiktok'
+  | 'youtube'
+  | 'telegram'
+  | 'snapchat'
+  | 'website';
+
+export type StudioBackdropType =
+  | 'image'
+  | 'gradient'
+  | 'solid'
+  | 'radial'
+  | 'texture'
+  | 'pattern';
 
 export interface StudioLayer {
   id: string;
@@ -115,21 +139,52 @@ export interface StudioLayer {
   scale: number;
   rotation: number;
   zIndex: number;
+  opacity?: number;
   // Text props
   text?: string;
   fontFamily?: string;
   fontSize?: number;
+  fontWeight?: number;
   lineHeight?: number;
   letterSpacing?: number;
   color?: string;
   textAlign?: 'right' | 'center' | 'left';
   textShadow?: boolean;
+  textShadowEnabled?: boolean;
+  textShadowColor?: string;
+  textShadowBlur?: number;
+  textShadowX?: number;
+  textShadowY?: number;
+  textOutlineWidth?: number;
+  textOutlineColor?: string;
+  textBgColor?: string;
+  textBgPaddingX?: number;
+  textBgPaddingY?: number;
+  textBgRadius?: number;
+  autoFit?: boolean;
+  smartWrap?: boolean;
+  diacriticSafe?: boolean;
   // Icon props
   iconName?: string;
   // Shape props
   shapeKind?: ShapeKind;
+  // Ornament props
+  ornamentId?: string;
+  ornamentStroke?: number;
   // Image props
   imageSrc?: string;
+  imageOriginalSrc?: string;
+  imageBgRemoved?: boolean;
+  imageRadius?: number;
+  imageShadow?: boolean;
+  // QR code props
+  qrValue?: string;
+  qrBgColor?: string;
+  // Social media username handle props
+  handlePlatform?: SocialPlatform;
+  handleText?: string;
+  handleBgColor?: string;
+  handleRadius?: number;
 }
 
 export interface StudioBackdrop {
@@ -145,8 +200,9 @@ export interface StudioTemplate {
   name: string;
   subtitle: string;
   ratio: CanvasRatio;
-  backdropType: 'image' | 'gradient';
+  backdropType: StudioBackdropType;
   backdropValue: string;
+  backdropBaseColor?: string;
   bgDim: number;
   bgBlur: number;
   layers: StudioLayer[];
@@ -157,12 +213,21 @@ export interface StudioDraft {
   name: string;
   updatedAt: string;
   ratio: CanvasRatio;
-  backdropType: 'image' | 'gradient';
+  backdropType: StudioBackdropType;
   backdropValue: string;
+  backdropBaseColor?: string;
   bgPosX: number;
   bgPosY: number;
   bgDim: number;
   bgBlur: number;
+  bgBrightness?: number;
+  bgContrast?: number;
+  bgSaturation?: number;
+  bgOverlayColor?: string;
+  bgOverlayOpacity?: number;
+  bgNoise?: number;
+  bgVignette?: number;
+  extractedPalette?: string[];
   signature: string;
   showSignature: boolean;
   layers: StudioLayer[];

@@ -72,12 +72,24 @@ import {
   CanvasRatio,
   CustomCreation,
   ShapeKind,
+  SocialPlatform,
+  StudioBackdropType,
   StudioDraft,
   StudioLayer,
   StudioRemixPayload,
   StudioTemplate,
 } from '../types';
+import { ELEGANT_PATTERNS, PAPER_TEXTURES } from '../data/studioAssets';
 import { compressImageFile, resolveAssetPath } from '../utils/media';
+import { generateQrDataUrl } from '../utils/qr';
+import {
+  buildBackdropCssFilter,
+  buildNoiseOverlayDataUrl,
+  buildTextShadowCss,
+  extractPaletteFromImage,
+  hasArabicDiacritics,
+  removeImageBackground,
+} from '../utils/studioAdvanced';
 import {
   alignLayers,
   AlignmentKind,
@@ -100,21 +112,14 @@ import {
   zoomInStep,
   zoomOutStep,
 } from '../utils/studioEngine';
-
-const STUDIO_ICONS: {
-  name: string;
-  label: string;
-  Icon: React.ComponentType<{ size?: number; color?: string }>;
-}[] = [
-  { name: 'feather', label: 'ريشة', Icon: Feather },
-  { name: 'heart', label: 'قلب', Icon: Heart },
-  { name: 'moon', label: 'هلال', Icon: Moon },
-  { name: 'star', label: 'نجمة', Icon: Star },
-  { name: 'sun', label: 'شمس', Icon: Sun },
-  { name: 'crown', label: 'تاج', Icon: Crown },
-  { name: 'quote', label: 'اقتباس', Icon: Quote },
-  { name: 'sparkles', label: 'بريق', Icon: Sparkles },
-];
+import {
+  BackdropControlsState,
+  STUDIO_ICONS,
+  StudioDockTab,
+  StudioInspectorPanel,
+} from './StudioInspectorPanel';
+import { StudioOrnamentSvg } from './StudioOrnamentSvg';
+import { StudioPlatformIcon } from './StudioPlatformIcon';
 
 interface StudioViewProps {
   initialRemix: StudioRemixPayload | null;
@@ -147,7 +152,6 @@ const DEFAULT_LAYER: StudioLayer = {
 };
 
 type SaveState = 'idle' | 'dirty' | 'saving' | 'saved';
-type DockTab = 'templates' | 'tools' | 'layers' | 'backgrounds' | 'drafts';
 
 export const StudioView: React.FC<StudioViewProps> = ({
   initialRemix,
@@ -161,14 +165,26 @@ export const StudioView: React.FC<StudioViewProps> = ({
   onToast,
 }) => {
   const [ratio, setRatio] = useState<CanvasRatio>('9/16');
-  const [backdropType, setBackdropType] = useState<'image' | 'gradient'>('image');
+  const [backdropType, setBackdropType] = useState<StudioBackdropType>('image');
   const [backdropValue, setBackdropValue] = useState<string>(() =>
     resolveAssetPath('images/template.jpg')
   );
+  const [backdropBaseColor, setBackdropBaseColor] = useState<string>('#FCFBF8');
   const [bgPosX, setBgPosX] = useState<number>(50);
   const [bgPosY, setBgPosY] = useState<number>(50);
   const [bgDim, setBgDim] = useState<number>(8);
   const [bgBlur, setBgBlur] = useState<number>(0);
+  const [bgBrightness, setBgBrightness] = useState<number>(100);
+  const [bgContrast, setBgContrast] = useState<number>(100);
+  const [bgSaturation, setBgSaturation] = useState<number>(100);
+  const [bgOverlayColor, setBgOverlayColor] = useState<string>('#08080A');
+  const [bgOverlayOpacity, setBgOverlayOpacity] = useState<number>(8);
+  const [bgNoise, setBgNoise] = useState<number>(0);
+  const [bgVignette, setBgVignette] = useState<number>(0);
+  const [extractedPalette, setExtractedPalette] = useState<string[]>([]);
+  const [isExtractingPalette, setIsExtractingPalette] = useState<boolean>(false);
+  const [bgRemovingId, setBgRemovingId] = useState<string | null>(null);
+
   const [showSignature, setShowSignature] = useState<boolean>(
     () => signature.trim().length > 0
   );
@@ -192,8 +208,7 @@ export const StudioView: React.FC<StudioViewProps> = ({
   const [isFullscreen, setIsFullscreen] = useState<boolean>(false);
   const [inspectorOpen, setInspectorOpen] = useState<boolean>(true);
 
-  const [activeDock, setActiveDock] = useState<DockTab>('templates');
-  const [pickerMode, setPickerMode] = useState<'none' | 'icons' | 'shapes' | 'signature'>('none');
+  const [activeDock, setActiveDock] = useState<StudioDockTab>('templates');
   const [exportMenuOpen, setExportMenuOpen] = useState<boolean>(false);
   const [bgModalOpen, setBgModalOpen] = useState(false);
   const [reviewModalOpen, setReviewModalOpen] = useState(false);
@@ -398,7 +413,7 @@ export const StudioView: React.FC<StudioViewProps> = ({
       setHistoryIdx(0);
       historyIdxRef.current = 0;
       setSelectedIds([nextLayers[1].id]);
-      setActiveDock('tools');
+      setActiveDock('text');
       hasUserEditedRef.current = true;
     }
     onConsumeInitialRemix();
@@ -420,10 +435,19 @@ export const StudioView: React.FC<StudioViewProps> = ({
         ratio,
         backdropType,
         backdropValue,
+        backdropBaseColor,
         bgPosX,
         bgPosY,
         bgDim,
         bgBlur,
+        bgBrightness,
+        bgContrast,
+        bgSaturation,
+        bgOverlayColor,
+        bgOverlayOpacity,
+        bgNoise,
+        bgVignette,
+        extractedPalette,
         signature,
         showSignature,
         layers,
@@ -436,10 +460,19 @@ export const StudioView: React.FC<StudioViewProps> = ({
       ratio,
       backdropType,
       backdropValue,
+      backdropBaseColor,
       bgPosX,
       bgPosY,
       bgDim,
       bgBlur,
+      bgBrightness,
+      bgContrast,
+      bgSaturation,
+      bgOverlayColor,
+      bgOverlayOpacity,
+      bgNoise,
+      bgVignette,
+      extractedPalette,
       signature,
       showSignature,
     ]
@@ -465,10 +498,18 @@ export const StudioView: React.FC<StudioViewProps> = ({
     ratio,
     backdropType,
     backdropValue,
+    backdropBaseColor,
     bgPosX,
     bgPosY,
     bgDim,
     bgBlur,
+    bgBrightness,
+    bgContrast,
+    bgSaturation,
+    bgOverlayColor,
+    bgOverlayOpacity,
+    bgNoise,
+    bgVignette,
     signature,
     showSignature,
     buildDraftPayload,
@@ -500,9 +541,12 @@ export const StudioView: React.FC<StudioViewProps> = ({
     }
   };
 
-  const addTextLayer = () => {
+  const addTextLayer = (presetText = 'اكتب رسالتك هنا...', presetFontSize = 28) => {
     const newId = `layer-${Date.now()}`;
     const maxZ = layers.reduce((m, l) => Math.max(m, l.zIndex), 5);
+    const isDarkBg =
+      backdropType === 'image' ||
+      (backdropType === 'solid' && ['#141210', '#0B0A09', '#1D2939', '#2F2620', '#242322', '#3E4C3E'].includes(backdropValue));
     const created: StudioLayer = {
       id: newId,
       type: 'text',
@@ -511,19 +555,20 @@ export const StudioView: React.FC<StudioViewProps> = ({
       scale: 1,
       rotation: 0,
       zIndex: maxZ + 1,
-      text: 'اكتب رسالتك هنا...',
+      text: presetText,
       fontFamily: 'Amiri',
-      fontSize: 28,
-      lineHeight: 1.65,
+      fontSize: presetFontSize,
+      fontWeight: 700,
+      lineHeight: hasArabicDiacritics(presetText) ? 1.85 : 1.65,
       letterSpacing: 0,
-      color: backdropType === 'gradient' ? '#1B1917' : '#FFFFFF',
+      color: isDarkBg ? '#F5EFE4' : '#1B1917',
       textAlign: 'center',
       textShadow: backdropType === 'image',
+      textShadowEnabled: backdropType === 'image',
     };
     commitHistory([...layers, created]);
     setSelectedIds([newId]);
-    setEditingTextId(newId);
-    setPickerMode('none');
+    if (presetText === 'اكتب رسالتك هنا...') setEditingTextId(newId);
   };
 
   const addIconLayer = (iconName: string) => {
@@ -538,11 +583,10 @@ export const StudioView: React.FC<StudioViewProps> = ({
       rotation: 0,
       zIndex: maxZ + 1,
       iconName,
-      color: '#D6C5AE',
+      color: '#C9AE86',
     };
     commitHistory([...layers, created]);
     setSelectedIds([newId]);
-    setPickerMode('none');
   };
 
   const addShapeLayer = (shapeKind: ShapeKind) => {
@@ -557,11 +601,138 @@ export const StudioView: React.FC<StudioViewProps> = ({
       rotation: 0,
       zIndex: maxZ + 1,
       shapeKind,
-      color: '#D6C5AE',
+      color: '#C9AE86',
     };
     commitHistory([...layers, created]);
     setSelectedIds([newId]);
-    setPickerMode('none');
+  };
+
+  const addOrnamentLayer = (ornamentId: string, label: string) => {
+    const newId = `orn-${Date.now()}`;
+    const maxZ = layers.reduce((m, l) => Math.max(m, l.zIndex), 5);
+    const isHorizontalRule = ornamentId.startsWith('lin-') || ornamentId.includes('flourish');
+    const created: StudioLayer = {
+      id: newId,
+      type: 'ornament',
+      name: label,
+      ornamentId,
+      x: 0,
+      y: isHorizontalRule ? 64 : 0,
+      scale: 1,
+      rotation: 0,
+      zIndex: maxZ + 1,
+      color: '#9A7B4F',
+      opacity: ornamentId.startsWith('ovl-') ? 0.9 : 1,
+    };
+    commitHistory([...layers, created]);
+    setSelectedIds([newId]);
+  };
+
+  const addQrLayer = async (value: string, color: string, bgColor: string) => {
+    try {
+      const dataUrl = await generateQrDataUrl(value, { color, bgColor });
+      const newId = `qr-${Date.now()}`;
+      const maxZ = layers.reduce((m, l) => Math.max(m, l.zIndex), 5);
+      const created: StudioLayer = {
+        id: newId,
+        type: 'qr',
+        qrValue: value.trim() || 'https://risala.app',
+        qrBgColor: bgColor,
+        imageSrc: dataUrl,
+        color,
+        x: 0,
+        y: 120,
+        scale: 1,
+        rotation: 0,
+        zIndex: maxZ + 1,
+      };
+      commitHistory([...layers, created]);
+      setSelectedIds([newId]);
+      onToast('تم إضافة رمز QR قابل للمسح');
+    } catch {
+      onToast('تعذر إنشاء رمز QR');
+    }
+  };
+
+  const updateQrLayer = async (id: string, value: string, color: string, bgColor: string) => {
+    updateLayer(id, { qrValue: value, color, qrBgColor: bgColor }, false);
+    try {
+      const dataUrl = await generateQrDataUrl(value, { color, bgColor });
+      setLayers((prev) =>
+        prev.map((l) => (l.id === id ? { ...l, imageSrc: dataUrl, qrValue: value, color, qrBgColor: bgColor } : l))
+      );
+      hasUserEditedRef.current = true;
+    } catch {
+      // Keep previous QR image while typing invalid intermediate value
+    }
+  };
+
+  const addHandleLayer = (platform: SocialPlatform, text: string) => {
+    const newId = `hdl-${Date.now()}`;
+    const maxZ = layers.reduce((m, l) => Math.max(m, l.zIndex), 5);
+    const created: StudioLayer = {
+      id: newId,
+      type: 'handle',
+      handlePlatform: platform,
+      handleText: text,
+      handleBgColor: 'rgba(24, 21, 18, 0.72)',
+      handleRadius: 999,
+      color: '#F5EFE4',
+      x: 0,
+      y: Math.round(artboard.height / 2 - 58),
+      scale: 1,
+      rotation: 0,
+      zIndex: maxZ + 1,
+    };
+    commitHistory([...layers, created]);
+    setSelectedIds([newId]);
+    onToast('تم إضافة معرّف الحساب');
+  };
+
+  const handleRemoveLayerBg = async (
+    id: string,
+    mode: 'auto-corners' | 'color',
+    tolerance: number,
+    targetHex?: string
+  ) => {
+    const target = layers.find((l) => l.id === id);
+    if (!target || target.type !== 'image' || !target.imageSrc) return;
+    const baseSrc = target.imageOriginalSrc || target.imageSrc;
+    setBgRemovingId(id);
+    try {
+      const cleaned = await removeImageBackground(baseSrc, {
+        mode,
+        tolerance,
+        feather: 16,
+        targetHex,
+      });
+      const next = layers.map((l) =>
+        l.id === id
+          ? {
+              ...l,
+              imageOriginalSrc: baseSrc,
+              imageSrc: cleaned,
+              imageBgRemoved: true,
+            }
+          : l
+      );
+      commitHistory(next);
+      onToast('تمت إزالة خلفية الصورة');
+    } catch {
+      onToast('تعذر معالجة الصورة — تأكد من رفعها محلياً');
+    } finally {
+      setBgRemovingId(null);
+    }
+  };
+
+  const handleRestoreLayerBg = (id: string) => {
+    const target = layers.find((l) => l.id === id);
+    if (!target?.imageOriginalSrc) return;
+    updateLayer(id, {
+      imageSrc: target.imageOriginalSrc,
+      imageBgRemoved: false,
+    });
+    onToast('تمت استعادة الصورة الأصلية');
   };
 
   const handleUploadImageLayer = async (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -580,13 +751,33 @@ export const StudioView: React.FC<StudioViewProps> = ({
         rotation: 0,
         zIndex: maxZ + 1,
         imageSrc: compressed,
+        imageOriginalSrc: compressed,
+        imageRadius: 8,
       };
       commitHistory([...layers, created]);
       setSelectedIds([newId]);
+      onToast('تمت إضافة الصورة إلى اللوحة');
     } catch {
       onToast('تعذر تحميل الصورة');
     }
     e.target.value = '';
+  };
+
+  const handleExtractBackdropPalette = async () => {
+    if (backdropType !== 'image' || !backdropValue) return;
+    setIsExtractingPalette(true);
+    try {
+      const pal = await extractPaletteFromImage(resolveAssetPath(backdropValue), 5);
+      if (pal.length > 0) {
+        hasUserEditedRef.current = true;
+        setExtractedPalette(pal);
+        onToast('تم استخراج لوحة ألوان متناسقة من الصورة');
+      } else {
+        onToast('تعذر استخراج الألوان من هذه الصورة');
+      }
+    } finally {
+      setIsExtractingPalette(false);
+    }
   };
 
   const handleUploadBackdrop = async (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -600,6 +791,9 @@ export const StudioView: React.FC<StudioViewProps> = ({
       setBgPosX(50);
       setBgPosY(50);
       onToast('تم تعيين الخلفية من جهازك');
+      extractPaletteFromImage(compressed, 5).then((pal) => {
+        if (pal.length > 0) setExtractedPalette(pal);
+      });
     } catch {
       onToast('تعذر قراءة الصورة');
     }
@@ -611,15 +805,20 @@ export const StudioView: React.FC<StudioViewProps> = ({
     setRatio(tpl.ratio);
     setBackdropType(tpl.backdropType);
     setBackdropValue(tpl.backdropValue);
+    if (tpl.backdropBaseColor) setBackdropBaseColor(tpl.backdropBaseColor);
     setBgPosX(50);
     setBgPosY(50);
     setBgDim(tpl.bgDim);
+    setBgOverlayOpacity(tpl.bgDim);
     setBgBlur(tpl.bgBlur);
+    setBgBrightness(100);
+    setBgContrast(100);
+    setBgSaturation(100);
     const cloned = tpl.layers.map((l, idx) => ({ ...l, id: `${tpl.id}-${idx}-${Date.now()}` }));
     commitHistory(cloned);
     const firstText = cloned.find((l) => l.type === 'text');
     setSelectedIds(firstText ? [firstText.id] : cloned[0] ? [cloned[0].id] : []);
-    setActiveDock('tools');
+    setActiveDock('text');
     onToast(`تم تطبيق قالب "${tpl.name}"`);
     requestAnimationFrame(() => fitCanvasToScreen());
   };
@@ -1290,10 +1489,19 @@ export const StudioView: React.FC<StudioViewProps> = ({
     setRatio(draft.ratio);
     setBackdropType(draft.backdropType);
     setBackdropValue(draft.backdropValue);
+    setBackdropBaseColor(draft.backdropBaseColor || '#FCFBF8');
     setBgPosX(draft.bgPosX);
     setBgPosY(draft.bgPosY);
     setBgDim(draft.bgDim);
     setBgBlur(draft.bgBlur);
+    setBgBrightness(draft.bgBrightness ?? 100);
+    setBgContrast(draft.bgContrast ?? 100);
+    setBgSaturation(draft.bgSaturation ?? 100);
+    setBgOverlayColor(draft.bgOverlayColor || '#08080A');
+    setBgOverlayOpacity(draft.bgOverlayOpacity ?? draft.bgDim ?? 0);
+    setBgNoise(draft.bgNoise ?? 0);
+    setBgVignette(draft.bgVignette ?? 0);
+    setExtractedPalette(draft.extractedPalette || []);
     onSignatureChange(draft.signature);
     setShowSignature(draft.showSignature);
     setLayers(draft.layers);
@@ -1301,9 +1509,9 @@ export const StudioView: React.FC<StudioViewProps> = ({
     setHistoryIdx(0);
     historyIdxRef.current = 0;
     setSelectedIds(draft.layers[0] ? [draft.layers[0].id] : []);
-    setActiveDock('tools');
+    setActiveDock('text');
     setSaveState('saved');
-    onToast('تم استعادة المسودة');
+    onToast('تم استعادة المشروع بكامل عناصره القابلة للتعديل');
     requestAnimationFrame(() => fitCanvasToScreen());
   };
 
@@ -1344,10 +1552,61 @@ export const StudioView: React.FC<StudioViewProps> = ({
       : 'حفظ تلقائي جاهز';
 
   const inverseHandleScale = Math.min(2.2, Math.max(0.7, 1 / Math.max(0.35, zoom)));
-  const sortedLayersTopDown = useMemo(
-    () => [...layers].sort((a, b) => b.zIndex - a.zIndex),
-    [layers]
+
+  const activeTexturePreset = useMemo(() => {
+    if (backdropType === 'texture') return PAPER_TEXTURES.find((t) => t.id === backdropValue) || null;
+    if (backdropType === 'pattern') return ELEGANT_PATTERNS.find((p) => p.id === backdropValue) || null;
+    return null;
+  }, [backdropType, backdropValue]);
+
+  const backdropCssFilter = useMemo(
+    () =>
+      buildBackdropCssFilter({
+        blur: bgBlur,
+        brightness: bgBrightness,
+        contrast: bgContrast,
+        saturation: bgSaturation,
+      }),
+    [bgBlur, bgBrightness, bgContrast, bgSaturation]
   );
+
+  const noiseOverlayUrl = useMemo(
+    () => (bgNoise > 0 ? buildNoiseOverlayDataUrl(bgNoise / 100) : null),
+    [bgNoise]
+  );
+
+  const backdropControlsState: BackdropControlsState = {
+    type: backdropType,
+    value: backdropValue,
+    baseColor: backdropBaseColor,
+    dim: bgDim,
+    blur: bgBlur,
+    brightness: bgBrightness,
+    contrast: bgContrast,
+    saturation: bgSaturation,
+    overlayColor: bgOverlayColor,
+    overlayOpacity: bgOverlayOpacity,
+    noise: bgNoise,
+    vignette: bgVignette,
+    extractedPalette,
+  };
+
+  const handleUpdateBackdrop = (patch: Partial<BackdropControlsState>) => {
+    hasUserEditedRef.current = true;
+    if (patch.type !== undefined) setBackdropType(patch.type);
+    if (patch.value !== undefined) setBackdropValue(patch.value);
+    if (patch.baseColor !== undefined) setBackdropBaseColor(patch.baseColor);
+    if (patch.dim !== undefined) setBgDim(patch.dim);
+    if (patch.blur !== undefined) setBgBlur(patch.blur);
+    if (patch.brightness !== undefined) setBgBrightness(patch.brightness);
+    if (patch.contrast !== undefined) setBgContrast(patch.contrast);
+    if (patch.saturation !== undefined) setBgSaturation(patch.saturation);
+    if (patch.overlayColor !== undefined) setBgOverlayColor(patch.overlayColor);
+    if (patch.overlayOpacity !== undefined) setBgOverlayOpacity(patch.overlayOpacity);
+    if (patch.noise !== undefined) setBgNoise(patch.noise);
+    if (patch.vignette !== undefined) setBgVignette(patch.vignette);
+    if (patch.extractedPalette !== undefined) setExtractedPalette(patch.extractedPalette);
+  };
 
   return (
     <section
@@ -1623,8 +1882,19 @@ export const StudioView: React.FC<StudioViewProps> = ({
                 height: `${artboard.height}px`,
                 borderRadius: '14px',
                 overflow: 'hidden',
-                backgroundColor: '#08080A',
-                backgroundImage: backdropType === 'gradient' ? backdropValue : undefined,
+                backgroundColor:
+                  backdropType === 'solid'
+                    ? backdropValue
+                    : activeTexturePreset
+                    ? activeTexturePreset.baseColor
+                    : '#08080A',
+                backgroundImage:
+                  backdropType === 'gradient' || backdropType === 'radial'
+                    ? backdropValue
+                    : activeTexturePreset
+                    ? activeTexturePreset.cssBackgroundImage
+                    : undefined,
+                backgroundSize: activeTexturePreset?.backgroundSize,
                 border: '1px solid rgba(165, 138, 93, 0.28)',
                 boxShadow: '0 24px 60px rgba(0, 0, 0, 0.18)',
                 touchAction: 'none',
@@ -1643,22 +1913,52 @@ export const StudioView: React.FC<StudioViewProps> = ({
                     height: '100%',
                     objectFit: 'cover',
                     objectPosition: `${bgPosX}% ${bgPosY}%`,
-                    filter: bgBlur > 0 ? `blur(${bgBlur}px)` : undefined,
+                    filter: backdropCssFilter === 'none' ? undefined : backdropCssFilter,
                     transform: bgBlur > 0 ? 'scale(1.06)' : undefined,
                     pointerEvents: 'none',
                   }}
                 />
               )}
 
-              {/* Backdrop Dimmer Scrim */}
-              {bgDim > 0 && (
+              {/* Backdrop Color Overlay / Dimmer */}
+              {bgOverlayOpacity > 0 && (
                 <div
                   style={{
                     position: 'absolute',
                     inset: 0,
-                    backgroundColor: `rgba(8, 8, 10, ${bgDim / 100})`,
+                    backgroundColor: bgOverlayColor,
+                    opacity: bgOverlayOpacity / 100,
                     pointerEvents: 'none',
                     zIndex: 1,
+                  }}
+                />
+              )}
+
+              {/* Optional Noise Grain Texture Overlay */}
+              {noiseOverlayUrl && (
+                <div
+                  aria-hidden="true"
+                  style={{
+                    position: 'absolute',
+                    inset: 0,
+                    backgroundImage: `url("${noiseOverlayUrl}")`,
+                    backgroundSize: '180px 180px',
+                    pointerEvents: 'none',
+                    zIndex: 2,
+                  }}
+                />
+              )}
+
+              {/* Optional Soft Vignette */}
+              {bgVignette > 0 && (
+                <div
+                  aria-hidden="true"
+                  style={{
+                    position: 'absolute',
+                    inset: 0,
+                    background: `radial-gradient(ellipse at center, transparent 42%, rgba(8, 8, 10, ${(bgVignette / 100).toFixed(2)}) 100%)`,
+                    pointerEvents: 'none',
+                    zIndex: 2,
                   }}
                 />
               )}
@@ -1766,8 +2066,12 @@ export const StudioView: React.FC<StudioViewProps> = ({
                         top: '50%',
                         left: '50%',
                         zIndex: layer.zIndex,
+                        opacity: layer.opacity ?? 1,
                         transform: `translate(calc(-50% + ${layer.x}px), calc(-50% + ${layer.y}px)) scale(${layer.scale}) rotate(${layer.rotation}deg)`,
                         padding: '8px',
+                        width: layer.type === 'text' ? 'max-content' : undefined,
+                        maxWidth:
+                          layer.type === 'text' ? `${Math.max(240, artboard.width - 40)}px` : undefined,
                         cursor: layer.locked
                           ? 'not-allowed'
                           : isEditing
@@ -1785,6 +2089,7 @@ export const StudioView: React.FC<StudioViewProps> = ({
                         <div
                           contentEditable={isEditing}
                           suppressContentEditableWarning
+                          dir="rtl"
                           onBlur={(e) => {
                             setEditingTextId(null);
                             const nextText =
@@ -1798,22 +2103,45 @@ export const StudioView: React.FC<StudioViewProps> = ({
                             color: layer.color || '#FFFFFF',
                             fontFamily: layer.fontFamily || 'Amiri',
                             fontSize: `${layer.fontSize || 28}px`,
-                            fontWeight: 700,
+                            fontWeight: layer.fontWeight ?? 700,
                             textAlign: layer.textAlign || 'center',
                             whiteSpace: 'pre-wrap',
-                            minWidth: '90px',
-                            maxWidth: '280px',
-                            lineHeight: layer.lineHeight ?? 1.65,
-                            letterSpacing: `${layer.letterSpacing ?? 0}px`,
+                            wordBreak: 'keep-all',
+                            overflowWrap: 'break-word',
+                            textWrap: layer.smartWrap ? 'balance' : undefined,
+                            minWidth: '120px',
+                            maxWidth: `${Math.max(220, artboard.width - 58)}px`,
+                            width: '100%',
+                            lineHeight: layer.diacriticSafe
+                              ? Math.max(1.9, layer.lineHeight ?? 1.9)
+                              : layer.lineHeight ?? 1.65,
+                            // Always keep 0px letter-spacing on Arabic to preserve connected letterforms
+                            letterSpacing: '0px',
                             outline: 'none',
-                            textShadow: layer.textShadow
-                              ? '0 2px 12px rgba(0, 0, 0, 0.55)'
-                              : 'none',
+                            textShadow: buildTextShadowCss(layer),
+                            WebkitTextStroke:
+                              (layer.textOutlineWidth ?? 0) > 0
+                                ? `${layer.textOutlineWidth}px ${layer.textOutlineColor || '#9A7B4F'}`
+                                : undefined,
+                            paintOrder:
+                              (layer.textOutlineWidth ?? 0) > 0 ? 'stroke fill' : undefined,
                             backgroundColor: isEditing
-                              ? 'rgba(249, 247, 242, 0.45)'
+                              ? 'rgba(249, 247, 242, 0.55)'
+                              : layer.textBgColor && layer.textBgColor !== 'transparent'
+                              ? layer.textBgColor
                               : 'transparent',
-                            borderRadius: '6px',
-                            padding: isEditing ? '4px 8px' : '0',
+                            borderRadius:
+                              layer.textBgColor && layer.textBgColor !== 'transparent'
+                                ? `${layer.textBgRadius ?? 12}px`
+                                : '6px',
+                            padding:
+                              isEditing
+                                ? '6px 10px'
+                                : layer.textBgColor && layer.textBgColor !== 'transparent'
+                                ? `${layer.textBgPaddingY ?? 10}px ${layer.textBgPaddingX ?? 16}px`
+                                : layer.diacriticSafe
+                                ? '6px 4px'
+                                : '0',
                           }}
                         >
                           {layer.text}
@@ -1826,7 +2154,7 @@ export const StudioView: React.FC<StudioViewProps> = ({
                             display: 'flex',
                             alignItems: 'center',
                             justifyContent: 'center',
-                            filter: 'drop-shadow(0 4px 10px rgba(0,0,0,0.65))',
+                            filter: 'drop-shadow(0 4px 10px rgba(0,0,0,0.45))',
                           }}
                         >
                           <IconObj.Icon size={50} color={layer.color || '#D6C5AE'} />
@@ -1856,15 +2184,72 @@ export const StudioView: React.FC<StudioViewProps> = ({
                         />
                       )}
 
+                      {layer.type === 'ornament' && layer.ornamentId && (
+                        <div style={{ pointerEvents: 'none' }}>
+                          <StudioOrnamentSvg
+                            ornamentId={layer.ornamentId}
+                            color={layer.color || '#9A7B4F'}
+                          />
+                        </div>
+                      )}
+
+                      {layer.type === 'qr' && layer.imageSrc && (
+                        <div
+                          style={{
+                            backgroundColor: layer.qrBgColor || '#FCFBF8',
+                            padding: '6px',
+                            borderRadius: '10px',
+                            border: '1px solid rgba(165, 138, 93, 0.35)',
+                            boxShadow: '0 8px 20px rgba(0,0,0,0.16)',
+                            pointerEvents: 'none',
+                          }}
+                        >
+                          <img
+                            src={layer.imageSrc}
+                            alt="رمز QR"
+                            draggable={false}
+                            style={{ width: '96px', height: '96px', display: 'block' }}
+                          />
+                        </div>
+                      )}
+
+                      {layer.type === 'handle' && (
+                        <div
+                          dir="ltr"
+                          style={{
+                            display: 'inline-flex',
+                            alignItems: 'center',
+                            gap: '6px',
+                            backgroundColor: layer.handleBgColor || 'rgba(24, 21, 18, 0.72)',
+                            color: layer.color || '#F5EFE4',
+                            border: '1px solid rgba(201, 174, 134, 0.4)',
+                            borderRadius: `${layer.handleRadius ?? 999}px`,
+                            padding: '5px 12px',
+                            fontFamily: 'IBM Plex Sans Arabic, Tajawal, sans-serif',
+                            fontSize: '12px',
+                            fontWeight: 600,
+                            whiteSpace: 'nowrap',
+                            pointerEvents: 'none',
+                          }}
+                        >
+                          <StudioPlatformIcon
+                            platform={layer.handlePlatform || 'instagram'}
+                            size={13}
+                            color={layer.color || '#F5EFE4'}
+                          />
+                          <span>{layer.handleText || '@risala'}</span>
+                        </div>
+                      )}
+
                       {layer.type === 'image' && layer.imageSrc && (
                         <img
                           src={layer.imageSrc}
                           alt="عنصر مضاف"
                           draggable={false}
                           style={{
-                            maxWidth: '140px',
-                            maxHeight: '140px',
-                            borderRadius: '8px',
+                            maxWidth: '160px',
+                            maxHeight: '160px',
+                            borderRadius: `${layer.imageRadius ?? 8}px`,
                             display: 'block',
                             pointerEvents: 'none',
                           }}
@@ -2079,886 +2464,71 @@ export const StudioView: React.FC<StudioViewProps> = ({
           )}
         </div>
 
-        {/* RESPONSIVE INSPECTOR DOCK */}
+        {/* RESPONSIVE 10-TAB STUDIO INSPECTOR */}
         {inspectorOpen && (
-          <aside className="shrink-0 w-full lg:w-[348px] bg-ivory border-t lg:border-t-0 lg:border-r border-line flex flex-col max-h-[38dvh] lg:max-h-none lg:h-full overflow-hidden">
-            {/* 5-Tab Dock Switcher */}
-            <div className="shrink-0 grid grid-cols-5 gap-1 p-2 border-b border-line bg-ivory">
-              {(
-                [
-                  { id: 'templates', label: 'القوالب', Icon: LayoutTemplate, count: undefined },
-                  { id: 'tools', label: 'العناصر', Icon: Sparkles, count: undefined },
-                  { id: 'layers', label: 'الطبقات', Icon: Layers, count: layers.length },
-                  { id: 'backgrounds', label: 'الخلفية', Icon: Palette, count: undefined },
-                  { id: 'drafts', label: 'المسودات', Icon: FolderOpen, count: drafts.length },
-                ] as const
-              ).map((tab) => {
-                const active = activeDock === tab.id;
-                return (
-                  <button
-                    key={tab.id}
-                    type="button"
-                    onClick={() => {
-                      setExportMenuOpen(false);
-                      setActiveDock(tab.id);
-                    }}
-                    className={`relative flex flex-col items-center justify-center gap-0.5 py-1.5 rounded-lg text-[10px] font-ui font-semibold cursor-pointer transition-colors ${
-                      active
-                        ? 'bg-cta-bg text-cta-fg'
-                        : 'text-ink-2 hover:bg-canvas hover:text-ink'
-                    }`}
-                  >
-                    <span className="relative inline-flex items-center justify-center">
-                      <tab.Icon className="w-3.5 h-3.5" />
-                      {typeof tab.count === 'number' && tab.count > 0 && (
-                        <span
-                          className={`absolute -top-1.5 -left-2.5 min-w-[14px] h-[14px] px-0.5 rounded-full text-[8px] font-bold tabular-nums flex items-center justify-center ${
-                            active
-                              ? 'bg-ivory text-ink'
-                              : 'bg-brass text-ivory'
-                          }`}
-                        >
-                          {tab.count}
-                        </span>
-                      )}
-                    </span>
-                    <span className="truncate max-w-full">{tab.label}</span>
-                  </button>
-                );
-              })}
-            </div>
-
-            {/* Scrollable Inspector Body */}
-            <div className="flex-1 overflow-y-auto p-3.5 flex flex-col gap-3.5">
-              {/* TAB 1: TEMPLATES */}
-              {activeDock === 'templates' && (
-                <div className="flex flex-col gap-3">
-                  <p className="text-xs text-ink-soft">
-                    اضغط على أي قالب لتطبيقه مع ملاءمة اللوحة تلقائياً:
-                  </p>
-                  <div className="grid grid-cols-2 gap-2.5">
-                    {STUDIO_TEMPLATES.map((tpl) => {
-                      const previewText = tpl.layers.find((l) => l.type === 'text');
-                      return (
-                        <button
-                          key={tpl.id}
-                          type="button"
-                          onClick={() => applyTemplate(tpl)}
-                          className="group text-right rounded-xl overflow-hidden border border-line hover:border-brass transition-colors bg-canvas cursor-pointer flex flex-col"
-                        >
-                          <div
-                            style={
-                              tpl.backdropType === 'gradient'
-                                ? { backgroundImage: tpl.backdropValue }
-                                : undefined
-                            }
-                            className="relative h-24 w-full flex items-center justify-center p-2.5 overflow-hidden"
-                          >
-                            {tpl.backdropType === 'image' && (
-                              <img
-                                src={tpl.backdropValue}
-                                alt={tpl.name}
-                                className="absolute inset-0 w-full h-full object-cover"
-                              />
-                            )}
-                            <span
-                              style={{
-                                color: previewText?.color || '#1B1917',
-                                fontFamily: previewText?.fontFamily || 'Amiri',
-                              }}
-                              className="relative z-10 text-[12px] font-bold line-clamp-2 text-center leading-snug"
-                            >
-                              {previewText?.text || tpl.name}
-                            </span>
-                          </div>
-                          <div className="p-2 bg-ivory border-t border-line">
-                            <div className="text-[11px] font-bold text-ink truncate">
-                              {tpl.name}
-                            </div>
-                            <div className="text-[10px] text-ink-muted truncate">
-                              {tpl.ratio.replace('/', ':')} · {tpl.subtitle}
-                            </div>
-                          </div>
-                        </button>
-                      );
-                    })}
-                  </div>
-                </div>
-              )}
-
-              {/* TAB 2: ELEMENTS & PROPERTIES */}
-              {activeDock === 'tools' && (
-                <>
-                  {/* Add Elements Row */}
-                  <div className="grid grid-cols-5 gap-1.5">
-                    <button
-                      type="button"
-                      onClick={addTextLayer}
-                      className="flex flex-col items-center justify-center gap-1 py-2 rounded-lg bg-canvas hover:border-brass/60 border border-line text-ink text-[10px] font-semibold cursor-pointer"
-                    >
-                      <Type className="w-3.5 h-3.5" />
-                      <span>نص</span>
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => setPickerMode((m) => (m === 'icons' ? 'none' : 'icons'))}
-                      className={`flex flex-col items-center justify-center gap-1 py-2 rounded-lg border text-[10px] font-semibold cursor-pointer ${
-                        pickerMode === 'icons'
-                          ? 'bg-canvas border-brass text-ink'
-                          : 'bg-canvas border-line text-ink'
-                      }`}
-                    >
-                      <Star className="w-3.5 h-3.5" />
-                      <span>رمز</span>
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => setPickerMode((m) => (m === 'shapes' ? 'none' : 'shapes'))}
-                      className={`flex flex-col items-center justify-center gap-1 py-2 rounded-lg border text-[10px] font-semibold cursor-pointer ${
-                        pickerMode === 'shapes'
-                          ? 'bg-canvas border-brass text-ink'
-                          : 'bg-canvas border-line text-ink'
-                      }`}
-                    >
-                      <Shapes className="w-3.5 h-3.5" />
-                      <span>شكل</span>
-                    </button>
-                    <label className="flex flex-col items-center justify-center gap-1 py-2 rounded-lg bg-canvas hover:border-brass/60 border border-line text-ink text-[10px] font-semibold cursor-pointer">
-                      <ImageIcon className="w-3.5 h-3.5" />
-                      <span>صورة</span>
-                      <input
-                        type="file"
-                        accept="image/*"
-                        onChange={handleUploadImageLayer}
-                        className="hidden"
-                      />
-                    </label>
-                    <button
-                      type="button"
-                      onClick={() =>
-                        setPickerMode((m) => (m === 'signature' ? 'none' : 'signature'))
-                      }
-                      className={`flex flex-col items-center justify-center gap-1 py-2 rounded-lg border text-[10px] font-semibold cursor-pointer ${
-                        pickerMode === 'signature'
-                          ? 'bg-canvas border-brass text-ink'
-                          : 'bg-canvas border-line text-ink'
-                      }`}
-                    >
-                      <Feather className="w-3.5 h-3.5" />
-                      <span>توقيع</span>
-                    </button>
-                  </div>
-
-                  {/* Sub-Pickers */}
-                  {pickerMode === 'icons' && (
-                    <div className="grid grid-cols-4 gap-1.5 p-2.5 rounded-xl bg-canvas border border-line">
-                      {STUDIO_ICONS.map(({ name, label, Icon }) => (
-                        <button
-                          key={name}
-                          type="button"
-                          onClick={() => addIconLayer(name)}
-                          className="flex flex-col items-center gap-1 py-2 rounded-lg bg-ivory hover:border-brass/60 border border-line text-ink text-[10px] font-semibold cursor-pointer"
-                        >
-                          <Icon size={17} />
-                          <span>{label}</span>
-                        </button>
-                      ))}
-                    </div>
-                  )}
-
-                  {pickerMode === 'shapes' && (
-                    <div className="grid grid-cols-4 gap-1.5 p-2.5 rounded-xl bg-canvas border border-line">
-                      {(
-                        [
-                          { kind: 'circle', label: 'دائرة' },
-                          { kind: 'square', label: 'مربع' },
-                          { kind: 'line', label: 'خط' },
-                          { kind: 'ring', label: 'حلقة' },
-                        ] as { kind: ShapeKind; label: string }[]
-                      ).map((s) => (
-                        <button
-                          key={s.kind}
-                          type="button"
-                          onClick={() => addShapeLayer(s.kind)}
-                          className="py-2 rounded-lg bg-ivory hover:border-brass/60 border border-line text-ink text-xs font-semibold cursor-pointer"
-                        >
-                          {s.label}
-                        </button>
-                      ))}
-                    </div>
-                  )}
-
-                  {pickerMode === 'signature' && (
-                    <div className="p-3 rounded-xl bg-canvas border border-line flex flex-col gap-2">
-                      <div className="flex items-center justify-between">
-                        <span className="text-xs font-bold text-ink">توقيعك أسفل البطاقة</span>
-                        <button
-                          type="button"
-                          onClick={() => {
-                            hasUserEditedRef.current = true;
-                            setShowSignature((v) => !v);
-                          }}
-                          className={`px-2.5 py-1 rounded-md text-[11px] font-bold cursor-pointer ${
-                            showSignature ? 'bg-cta-bg text-cta-fg' : 'bg-ivory border border-line text-ink-2'
-                          }`}
-                        >
-                          {showSignature ? 'ظاهر' : 'مخفي'}
-                        </button>
-                      </div>
-                      <input
-                        type="text"
-                        value={signature}
-                        onChange={(e) => {
-                          hasUserEditedRef.current = true;
-                          onSignatureChange(e.target.value);
-                          if (e.target.value.trim()) setShowSignature(true);
-                        }}
-                        placeholder="اكتب اسمك أو حسابك..."
-                        className="ds-input w-full px-3 py-2 text-xs"
-                      />
-                    </div>
-                  )}
-
-                  {/* Alignment Grid (works on single OR multi-selection!) */}
-                  {selectedIds.length > 0 && (
-                    <div className="flex flex-col gap-1.5 pt-2.5 border-t border-line">
-                      <div className="flex items-center justify-between text-[11px] font-ui text-ink-soft">
-                        <span className="font-semibold text-ink">المحاذاة داخل اللوحة</span>
-                        {selectedIds.length > 1 && (
-                          <span className="tabular-nums">{selectedIds.length} عناصر محددة</span>
-                        )}
-                      </div>
-                      <div className="grid grid-cols-6 gap-1">
-                        {(
-                          [
-                            { kind: 'right', Icon: AlignEndHorizontal, label: 'محاذاة لليمين' },
-                            { kind: 'center-x', Icon: AlignCenterHorizontal, label: 'توسيط أفقي' },
-                            { kind: 'left', Icon: AlignStartHorizontal, label: 'محاذاة لليسار' },
-                            { kind: 'top', Icon: AlignStartVertical, label: 'محاذاة للأعلى' },
-                            { kind: 'center-y', Icon: AlignCenterVertical, label: 'توسيط عمودي' },
-                            { kind: 'bottom', Icon: AlignEndVertical, label: 'محاذاة للأسفل' },
-                          ] as const
-                        ).map((al) => (
-                          <button
-                            key={al.kind}
-                            type="button"
-                            onClick={() => handleAlign(al.kind)}
-                            title={al.label}
-                            aria-label={al.label}
-                            className="h-8 rounded-lg bg-canvas border border-line hover:border-brass/65 text-ink flex items-center justify-center cursor-pointer"
-                          >
-                            <al.Icon className="w-3.5 h-3.5" />
-                          </button>
-                        ))}
-                      </div>
-                    </div>
-                  )}
-
-                  {/* Multi-selection Summary */}
-                  {selectedIds.length > 1 && (
-                    <div className="p-3 rounded-xl bg-canvas border border-line flex flex-col gap-2">
-                      <div className="text-xs font-bold text-ink">
-                        تم تحديد {selectedIds.length} عناصر (Shift+Click)
-                      </div>
-                      <div className="flex flex-wrap gap-1.5">
-                        <button
-                          type="button"
-                          onClick={handleGroupSelected}
-                          className="ds-btn-primary px-3 h-8 text-[11px] inline-flex items-center gap-1 cursor-pointer"
-                        >
-                          <Group className="w-3.5 h-3.5" />
-                          <span>تجميع</span>
-                        </button>
-                        {canUngroup && (
-                          <button
-                            type="button"
-                            onClick={handleUngroupSelected}
-                            className="ds-btn-secondary px-3 h-8 text-[11px] inline-flex items-center gap-1 cursor-pointer"
-                          >
-                            <Ungroup className="w-3.5 h-3.5" />
-                            <span>فك التجميع</span>
-                          </button>
-                        )}
-                        <button
-                          type="button"
-                          onClick={handleDuplicateSelected}
-                          className="ds-btn-secondary px-3 h-8 text-[11px] inline-flex items-center gap-1 cursor-pointer"
-                        >
-                          <CopyPlus className="w-3.5 h-3.5" />
-                          <span>تكرار</span>
-                        </button>
-                      </div>
-                    </div>
-                  )}
-
-                  {/* Single Layer Inspector */}
-                  {selectedLayer ? (
-                    <div className="flex flex-col gap-3 pt-2.5 border-t border-line">
-                      <div className="flex items-center justify-between">
-                        <span className="text-xs font-bold text-ink truncate">
-                          {getLayerDisplayLabel(selectedLayer)}
-                        </span>
-                        <div className="flex items-center gap-1 shrink-0">
-                          <button
-                            type="button"
-                            onClick={() => handleReorder(selectedLayer.id, 'forward')}
-                            title="تقديم للأمام"
-                            aria-label="تقديم للأمام"
-                            className="w-7 h-7 rounded-md bg-canvas hover:border-brass/60 border border-line text-ink flex items-center justify-center cursor-pointer"
-                          >
-                            <ArrowUp className="w-3.5 h-3.5" />
-                          </button>
-                          <button
-                            type="button"
-                            onClick={() => handleReorder(selectedLayer.id, 'backward')}
-                            title="إرجاع للخلف"
-                            aria-label="إرجاع للخلف"
-                            className="w-7 h-7 rounded-md bg-canvas hover:border-brass/60 border border-line text-ink flex items-center justify-center cursor-pointer"
-                          >
-                            <ArrowDown className="w-3.5 h-3.5" />
-                          </button>
-                          <button
-                            type="button"
-                            onClick={() => handleToggleLock([selectedLayer.id])}
-                            title={selectedLayer.locked ? 'فك القفل' : 'قفل'}
-                            aria-label={selectedLayer.locked ? 'فك القفل' : 'قفل'}
-                            className="w-7 h-7 rounded-md bg-canvas hover:border-brass/60 border border-line text-ink flex items-center justify-center cursor-pointer"
-                          >
-                            {selectedLayer.locked ? (
-                              <Lock className="w-3.5 h-3.5 text-brass-text" />
-                            ) : (
-                              <Unlock className="w-3.5 h-3.5" />
-                            )}
-                          </button>
-                        </div>
-                      </div>
-
-                      {selectedLayer.type === 'text' && (
-                        <>
-                          <textarea
-                            rows={2}
-                            value={
-                              selectedLayer.text === 'اكتب رسالتك هنا...'
-                                ? ''
-                                : selectedLayer.text || ''
-                            }
-                            onChange={(e) =>
-                              updateLayer(
-                                selectedLayer.id,
-                                { text: e.target.value || 'اكتب رسالتك هنا...' },
-                                false
-                              )
-                            }
-                            placeholder="اكتب رسالتك هنا..."
-                            className="ds-input w-full p-2.5 text-xs resize-none"
-                          />
-
-                          <div className="grid grid-cols-2 gap-2">
-                            <select
-                              value={selectedLayer.fontFamily || 'Amiri'}
-                              onChange={(e) =>
-                                updateLayer(selectedLayer.id, { fontFamily: e.target.value })
-                              }
-                              className="ds-input px-2.5 py-2 text-xs font-semibold"
-                            >
-                              {ARABIC_FONTS.map((f) => (
-                                <option key={f.value} value={f.value}>
-                                  {f.label}
-                                </option>
-                              ))}
-                            </select>
-
-                            <div className="flex items-center gap-0.5 bg-canvas border border-line rounded-lg p-0.5">
-                              {(
-                                [
-                                  { val: 'right', Icon: AlignRight, label: 'يمين' },
-                                  { val: 'center', Icon: AlignCenter, label: 'وسط' },
-                                  { val: 'left', Icon: AlignLeft, label: 'يسار' },
-                                ] as const
-                              ).map((al) => (
-                                <button
-                                  key={al.val}
-                                  type="button"
-                                  aria-label={al.label}
-                                  onClick={() =>
-                                    updateLayer(selectedLayer.id, { textAlign: al.val })
-                                  }
-                                  className={`flex-1 h-7 rounded-md flex items-center justify-center cursor-pointer ${
-                                    (selectedLayer.textAlign || 'center') === al.val
-                                      ? 'bg-cta-bg text-cta-fg'
-                                      : 'text-ink-2'
-                                  }`}
-                                >
-                                  <al.Icon className="w-3.5 h-3.5" />
-                                </button>
-                              ))}
-                            </div>
-                          </div>
-
-                          <div>
-                            <div className="flex items-center justify-between text-[11px] text-ink-soft mb-1">
-                              <span>حجم الخط</span>
-                              <span className="tabular-nums text-ink">
-                                {selectedLayer.fontSize || 28}px
-                              </span>
-                            </div>
-                            <input
-                              type="range"
-                              min={16}
-                              max={58}
-                              value={selectedLayer.fontSize || 28}
-                              onChange={(e) =>
-                                updateLayer(
-                                  selectedLayer.id,
-                                  { fontSize: Number(e.target.value) },
-                                  false
-                                )
-                              }
-                              className="w-full accent-brass"
-                            />
-                          </div>
-
-                          <div className="grid grid-cols-2 gap-3">
-                            <div>
-                              <div className="flex items-center justify-between text-[10px] text-ink-2 mb-1">
-                                <span>تباعد الأسطر</span>
-                                <span className="tabular-nums text-ink font-semibold">
-                                  {(selectedLayer.lineHeight ?? 1.65).toFixed(1)}
-                                </span>
-                              </div>
-                              <input
-                                type="range"
-                                min={1.1}
-                                max={2.4}
-                                step={0.1}
-                                value={selectedLayer.lineHeight ?? 1.65}
-                                onChange={(e) =>
-                                  updateLayer(
-                                    selectedLayer.id,
-                                    { lineHeight: Number(e.target.value) },
-                                    false
-                                  )
-                                }
-                                className="w-full accent-brass"
-                              />
-                            </div>
-
-                            <div>
-                              <div className="flex items-center justify-between text-[10px] text-ink-2 mb-1">
-                                <span>تباعد الحروف</span>
-                                <span className="tabular-nums text-ink font-semibold">
-                                  {selectedLayer.letterSpacing ?? 0}px
-                                </span>
-                              </div>
-                              <input
-                                type="range"
-                                min={0}
-                                max={6}
-                                step={0.5}
-                                value={selectedLayer.letterSpacing ?? 0}
-                                onChange={(e) =>
-                                  updateLayer(
-                                    selectedLayer.id,
-                                    { letterSpacing: Number(e.target.value) },
-                                    false
-                                  )
-                                }
-                                className="w-full accent-brass"
-                              />
-                            </div>
-                          </div>
-
-                          <div className="flex items-center justify-between">
-                            <span className="text-xs text-ink-soft">ظل النص للوضوح</span>
-                            <button
-                              type="button"
-                              onClick={() =>
-                                updateLayer(selectedLayer.id, {
-                                  textShadow: !selectedLayer.textShadow,
-                                })
-                              }
-                              className={`px-2.5 py-1 rounded-md text-[11px] font-bold cursor-pointer ${
-                                selectedLayer.textShadow
-                                  ? 'bg-cta-bg text-cta-fg'
-                                  : 'bg-canvas border border-line text-ink-2'
-                              }`}
-                            >
-                              {selectedLayer.textShadow ? 'مفعّل' : 'بدون ظل'}
-                            </button>
-                          </div>
-                        </>
-                      )}
-
-                      {/* Scale & Rotation Numeric Sliders */}
-                      <div className="grid grid-cols-2 gap-2.5">
-                        <div>
-                          <div className="flex items-center justify-between text-[10px] text-ink-soft mb-1">
-                            <span>المقياس</span>
-                            <span className="tabular-nums text-ink">
-                              {Math.round(selectedLayer.scale * 100)}%
-                            </span>
-                          </div>
-                          <input
-                            type="range"
-                            min={0.3}
-                            max={3}
-                            step={0.05}
-                            value={selectedLayer.scale}
-                            onChange={(e) =>
-                              updateLayer(
-                                selectedLayer.id,
-                                { scale: Number(e.target.value) },
-                                false
-                              )
-                            }
-                            className="w-full accent-brass"
-                          />
-                        </div>
-                        <div>
-                          <div className="flex items-center justify-between text-[10px] text-ink-soft mb-1">
-                            <span>التدوير</span>
-                            <span className="tabular-nums text-ink">
-                              {selectedLayer.rotation}°
-                            </span>
-                          </div>
-                          <input
-                            type="range"
-                            min={-180}
-                            max={180}
-                            step={1}
-                            value={selectedLayer.rotation}
-                            onChange={(e) =>
-                              updateLayer(
-                                selectedLayer.id,
-                                { rotation: Number(e.target.value) },
-                                false
-                              )
-                            }
-                            className="w-full accent-brass"
-                          />
-                        </div>
-                      </div>
-
-                      {/* Color Swatches */}
-                      {(selectedLayer.type === 'text' ||
-                        selectedLayer.type === 'icon' ||
-                        selectedLayer.type === 'shape') && (
-                        <div>
-                          <div className="text-[11px] text-ink-soft mb-1.5">اللون</div>
-                          <div className="flex items-center gap-1.5 flex-wrap">
-                            {STUDIO_COLORS.map((c) => (
-                              <button
-                                key={c.value}
-                                type="button"
-                                title={c.label}
-                                aria-label={c.label}
-                                onClick={() => updateLayer(selectedLayer.id, { color: c.value })}
-                                style={{ backgroundColor: c.value }}
-                                className={`w-7 h-7 rounded-full border-2 cursor-pointer transition-transform ${
-                                  selectedLayer.color === c.value
-                                    ? 'border-brass scale-110 ring-1 ring-brass/40'
-                                    : 'border-line-strong/40'
-                                }`}
-                              />
-                            ))}
-                          </div>
-                        </div>
-                      )}
-                    </div>
-                  ) : selectedIds.length === 0 ? (
-                    <div className="py-5 text-center text-xs text-ink-faint border-t border-line">
-                      اضغط على عنصر لتعديله، أو Shift+Click لتحديد عدة عناصر.
-                    </div>
-                  ) : null}
-                </>
-              )}
-
-              {/* TAB 3: LAYERS MANAGER */}
-              {activeDock === 'layers' && (
-                <div className="flex flex-col gap-2">
-                  <div className="flex items-center justify-between text-[11px] font-ui text-ink-muted pb-1 border-b border-line">
-                    <span>ترتيب الطبقات ({layers.length})</span>
-                    <span>الأعلى في المقدمة</span>
-                  </div>
-                  {sortedLayersTopDown.length === 0 ? (
-                    <div className="py-8 text-center text-xs text-ink-faint">
-                      لا توجد طبقات بعد. أضف نصاً أو شكلاً من تبويب «العناصر».
-                    </div>
-                  ) : (
-                    sortedLayersTopDown.map((layer, idx) => {
-                      const isSel = selectedIds.includes(layer.id);
-                      return (
-                        <div
-                          key={layer.id}
-                          className={`flex items-center gap-1.5 p-2 rounded-lg border transition-colors ${
-                            isSel
-                              ? 'bg-canvas border-brass ring-1 ring-brass/30'
-                              : 'bg-canvas/60 border-line hover:border-brass/40'
-                          } ${layer.hidden ? 'opacity-55' : ''}`}
-                        >
-                          <button
-                            type="button"
-                            onClick={(e) => {
-                              if (e.shiftKey) {
-                                const next = isSel
-                                  ? selectedIds.filter((id) => id !== layer.id)
-                                  : [...selectedIds, layer.id];
-                                setSelectedIds(expandSelectionWithGroups(layers, next));
-                              } else {
-                                setSelectedIds(expandSelectionWithGroups(layers, [layer.id]));
-                              }
-                            }}
-                            className="flex-1 min-w-0 text-right cursor-pointer"
-                          >
-                            <div className="text-[11px] font-semibold text-ink truncate">
-                              {getLayerDisplayLabel(layer)}
-                            </div>
-                            <div className="text-[10px] text-ink-muted flex items-center gap-1">
-                              <span>
-                                {layer.type === 'text'
-                                  ? 'نص'
-                                  : layer.type === 'icon'
-                                  ? 'رمز'
-                                  : layer.type === 'shape'
-                                  ? 'شكل'
-                                  : 'صورة'}
-                              </span>
-                              {layer.groupId && (
-                                <span className="text-brass-text">· مجمّع</span>
-                              )}
-                            </div>
-                          </button>
-
-                          <button
-                            type="button"
-                            disabled={idx === 0}
-                            onClick={() => handleReorder(layer.id, 'front')}
-                            title="إحضار للمقدمة"
-                            aria-label="إحضار للمقدمة"
-                            className="w-6 h-6 rounded hover:bg-ivory text-ink-2 disabled:opacity-25 flex items-center justify-center cursor-pointer"
-                          >
-                            <ChevronsUp className="w-3.5 h-3.5" />
-                          </button>
-                          <button
-                            type="button"
-                            disabled={idx === sortedLayersTopDown.length - 1}
-                            onClick={() => handleReorder(layer.id, 'back')}
-                            title="إرسال للخلفية"
-                            aria-label="إرسال للخلفية"
-                            className="w-6 h-6 rounded hover:bg-ivory text-ink-2 disabled:opacity-25 flex items-center justify-center cursor-pointer"
-                          >
-                            <ChevronsDown className="w-3.5 h-3.5" />
-                          </button>
-                          <button
-                            type="button"
-                            onClick={() => handleToggleLock([layer.id])}
-                            title={layer.locked ? 'فك القفل' : 'قفل'}
-                            aria-label={layer.locked ? 'فك قفل الطبقة' : 'قفل الطبقة'}
-                            className="w-6 h-6 rounded hover:bg-ivory text-ink-2 flex items-center justify-center cursor-pointer"
-                          >
-                            {layer.locked ? (
-                              <Lock className="w-3 h-3 text-brass-text" />
-                            ) : (
-                              <Unlock className="w-3 h-3" />
-                            )}
-                          </button>
-                          <button
-                            type="button"
-                            onClick={() => handleToggleHide([layer.id])}
-                            title={layer.hidden ? 'إظهار' : 'إخفاء'}
-                            aria-label={layer.hidden ? 'إظهار الطبقة' : 'إخفاء الطبقة'}
-                            className="w-6 h-6 rounded hover:bg-ivory text-ink-2 flex items-center justify-center cursor-pointer"
-                          >
-                            {layer.hidden ? (
-                              <EyeOff className="w-3 h-3 text-brass-text" />
-                            ) : (
-                              <Eye className="w-3 h-3" />
-                            )}
-                          </button>
-                        </div>
-                      );
-                    })
-                  )}
-                </div>
-              )}
-
-              {/* TAB 4: BACKGROUNDS & ASPECT RATIO */}
-              {activeDock === 'backgrounds' && (
-                <div className="flex flex-col gap-3.5">
-                  <div>
-                    <div className="text-[11px] font-semibold text-ink mb-1.5">أبعاد اللوحة</div>
-                    <div className="grid grid-cols-4 gap-1 p-1 bg-canvas rounded-lg border border-line">
-                      {(
-                        [
-                          { value: '9/16', label: '9:16' },
-                          { value: '4/5', label: '4:5' },
-                          { value: '1/1', label: '1:1' },
-                          { value: '16/9', label: '16:9' },
-                        ] as { value: CanvasRatio; label: string }[]
-                      ).map((r) => (
-                        <button
-                          key={r.value}
-                          type="button"
-                          onClick={() => {
-                            hasUserEditedRef.current = true;
-                            setRatio(r.value);
-                          }}
-                          className={`py-1.5 rounded-md text-xs font-bold tabular-nums cursor-pointer ${
-                            ratio === r.value ? 'bg-cta-bg text-cta-fg' : 'text-ink-2 hover:text-ink'
-                          }`}
-                        >
-                          {r.label}
-                        </button>
-                      ))}
-                    </div>
-                  </div>
-
-                  <div className="grid grid-cols-2 gap-2">
-                    <button
-                      type="button"
-                      onClick={() => setBgModalOpen(true)}
-                      className="flex items-center justify-center gap-1.5 py-2.5 px-2.5 rounded-lg bg-canvas border border-line hover:border-brass/60 text-xs font-medium text-ink cursor-pointer"
-                    >
-                      <ImageIcon className="w-3.5 h-3.5 text-brass-text" />
-                      <span>معرض الخلفيات</span>
-                    </button>
-                    <label className="flex items-center justify-center gap-1.5 py-2.5 px-2.5 rounded-lg bg-canvas border border-line hover:border-brass/60 text-xs font-medium text-ink cursor-pointer">
-                      <Upload className="w-3.5 h-3.5 text-brass-text" />
-                      <span>رفع صورة</span>
-                      <input
-                        type="file"
-                        accept="image/*"
-                        onChange={handleUploadBackdrop}
-                        className="hidden"
-                      />
-                    </label>
-                  </div>
-
-                  <div>
-                    <div className="text-[11px] font-semibold text-ink mb-1.5">
-                      خلفيات لونية هادئة
-                    </div>
-                    <div className="grid grid-cols-3 gap-1.5">
-                      {STUDIO_GRADIENTS.map((g) => (
-                        <button
-                          key={g.id}
-                          type="button"
-                          onClick={() => {
-                            hasUserEditedRef.current = true;
-                            setBackdropType('gradient');
-                            setBackdropValue(g.value);
-                            setBgDim(0);
-                          }}
-                          style={{
-                            backgroundImage: g.value,
-                            color: g.recommendedTextColor || '#1B1917',
-                          }}
-                          className={`h-12 rounded-lg border text-[10px] font-bold flex items-end p-1.5 cursor-pointer ${
-                            backdropType === 'gradient' && backdropValue === g.value
-                              ? 'border-brass ring-1 ring-brass'
-                              : 'border-line-strong'
-                          }`}
-                        >
-                          {g.label}
-                        </button>
-                      ))}
-                    </div>
-                  </div>
-
-                  <div className="flex flex-col gap-2.5 pt-2.5 border-t border-line">
-                    <div>
-                      <div className="flex items-center justify-between text-[11px] text-ink-soft mb-1">
-                        <span>تعتيم الخلفية</span>
-                        <span className="tabular-nums text-ink">{bgDim}%</span>
-                      </div>
-                      <input
-                        type="range"
-                        min={0}
-                        max={75}
-                        value={bgDim}
-                        onChange={(e) => {
-                          hasUserEditedRef.current = true;
-                          setBgDim(Number(e.target.value));
-                        }}
-                        className="w-full accent-brass"
-                      />
-                    </div>
-
-                    {backdropType === 'image' && (
-                      <div>
-                        <div className="flex items-center justify-between text-[11px] text-ink-soft mb-1">
-                          <span>ضبابية الخلفية</span>
-                          <span className="tabular-nums text-ink">{bgBlur}px</span>
-                        </div>
-                        <input
-                          type="range"
-                          min={0}
-                          max={8}
-                          value={bgBlur}
-                          onChange={(e) => {
-                            hasUserEditedRef.current = true;
-                            setBgBlur(Number(e.target.value));
-                          }}
-                          className="w-full accent-brass"
-                        />
-                      </div>
-                    )}
-                  </div>
-                </div>
-              )}
-
-              {/* TAB 5: SAVED DRAFTS */}
-              {activeDock === 'drafts' && (
-                <div className="flex flex-col gap-2">
-                  <div className="flex items-center justify-between text-[11px] text-ink-muted pb-1 border-b border-line">
-                    <span>المسودات المحفوظة ({drafts.length})</span>
-                    <button
-                      type="button"
-                      onClick={handleSaveDraftClick}
-                      className="text-brass-text font-semibold hover:underline cursor-pointer"
-                    >
-                      + حفظ الحالية
-                    </button>
-                  </div>
-                  {drafts.length === 0 ? (
-                    <div className="py-8 text-center text-xs text-ink-faint">
-                      لا توجد مسودات محفوظة بعد. تُحفظ تعديلاتك تلقائياً أو بزر «حفظ».
-                    </div>
-                  ) : (
-                    drafts.map((d) => (
-                      <div
-                        key={d.id}
-                        className={`flex items-center justify-between gap-2 p-2.5 rounded-lg border ${
-                          activeDraftId === d.id
-                            ? 'bg-canvas border-brass/70'
-                            : 'bg-canvas/60 border-line'
-                        }`}
-                      >
-                        <button
-                          type="button"
-                          onClick={() => handleLoadDraft(d)}
-                          className="flex-1 text-right min-w-0 cursor-pointer"
-                        >
-                          <div className="text-xs font-bold text-ink truncate">{d.name}</div>
-                          <div className="text-[10px] text-ink-muted tabular-nums">
-                            {d.ratio.replace('/', ':')} · {d.layers.length} عناصر
-                          </div>
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => onDeleteDraft(d.id)}
-                          aria-label="حذف المسودة"
-                          className="w-8 h-8 rounded-md hover:bg-crimson/15 text-ink-soft hover:text-crimson flex items-center justify-center cursor-pointer"
-                        >
-                          <Trash2 className="w-3.5 h-3.5" />
-                        </button>
-                      </div>
-                    ))
-                  )}
-                </div>
-              )}
-            </div>
-          </aside>
+          <StudioInspectorPanel
+            activeDock={activeDock}
+            onChangeDock={(tab) => {
+              setExportMenuOpen(false);
+              setActiveDock(tab);
+            }}
+            ratio={ratio}
+            onChangeRatio={(r) => {
+              hasUserEditedRef.current = true;
+              setRatio(r);
+            }}
+            artboardWidth={artboard.width}
+            artboardHeight={artboard.height}
+            backdrop={backdropControlsState}
+            onUpdateBackdrop={handleUpdateBackdrop}
+            onOpenBgModal={() => setBgModalOpen(true)}
+            onUploadBackdrop={handleUploadBackdrop}
+            onExtractPalette={handleExtractBackdropPalette}
+            isExtractingPalette={isExtractingPalette}
+            layers={layers}
+            selectedIds={selectedIds}
+            selectedLayer={selectedLayer}
+            canUngroup={canUngroup}
+            onSelectIds={(ids) => setSelectedIds(expandSelectionWithGroups(layers, ids))}
+            onUpdateLayer={updateLayer}
+            onAlign={handleAlign}
+            onReorder={handleReorder}
+            onToggleLock={handleToggleLock}
+            onToggleHide={handleToggleHide}
+            onGroup={handleGroupSelected}
+            onUngroup={handleUngroupSelected}
+            onDuplicate={handleDuplicateSelected}
+            onDelete={handleDeleteSelected}
+            onAddTextLayer={addTextLayer}
+            onAddIconLayer={addIconLayer}
+            onAddShapeLayer={addShapeLayer}
+            onAddOrnamentLayer={addOrnamentLayer}
+            onAddQrLayer={addQrLayer}
+            onAddHandleLayer={addHandleLayer}
+            onUpdateQrLayer={updateQrLayer}
+            onUploadImageLayer={handleUploadImageLayer}
+            onRemoveLayerBg={handleRemoveLayerBg}
+            onRestoreLayerBg={handleRestoreLayerBg}
+            bgRemovingId={bgRemovingId}
+            signature={signature}
+            showSignature={showSignature}
+            onSignatureChange={(val) => {
+              hasUserEditedRef.current = true;
+              onSignatureChange(val);
+              if (val.trim()) setShowSignature(true);
+            }}
+            onToggleSignature={() => {
+              hasUserEditedRef.current = true;
+              setShowSignature((v) => !v);
+            }}
+            drafts={drafts}
+            activeDraftId={activeDraftId}
+            onLoadDraft={handleLoadDraft}
+            onDeleteDraft={onDeleteDraft}
+            onSaveDraftClick={handleSaveDraftClick}
+            onApplyTemplate={applyTemplate}
+            onToast={onToast}
+          />
         )}
       </div>
 
