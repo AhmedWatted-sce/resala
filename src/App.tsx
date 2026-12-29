@@ -35,6 +35,7 @@ export function App() {
   const [helpModalOpen, setHelpModalOpen] = useState(false);
   const [reminderModalOpen, setReminderModalOpen] = useState(false);
   const [settingsModalOpen, setSettingsModalOpen] = useState(false);
+  const [settingsFocusSection, setSettingsFocusSection] = useState<'recommendations' | null>(null);
   const [iosInstallOpen, setIosInstallOpen] = useState(false);
   const [shareTarget, setShareTarget] = useState<ShareTargetPayload | null>(null);
   const [folderAssignItemId, setFolderAssignItemId] = useState<string | null>(null);
@@ -162,6 +163,7 @@ export function App() {
   };
 
   const handleShareQuote = (quote: QuoteItem) => {
+    storage.recordQuoteShared(quote.id);
     setShareTarget({
       src: quote.src,
       title: quote.title,
@@ -223,7 +225,10 @@ export function App() {
             onShare={handleShareQuote}
             onDownload={handleDownload}
             onRemixInStudio={handleRemixInStudio}
-            onOpenFocus={(quote) => setFocusQuote(quote)}
+            onOpenFocus={(quote) => {
+              storage.recordQuoteOpened(quote.id);
+              setFocusQuote(quote);
+            }}
             reflections={storage.reflections}
             onSaveReflection={storage.saveReflection}
             seenQuoteIds={storage.seenQuoteIds}
@@ -232,6 +237,7 @@ export function App() {
             onHideQuote={storage.hideQuote}
             onUnhideQuote={storage.unhideQuote}
             onResetSeenCycle={storage.resetSeenCycle}
+            onCategoryVisit={storage.recordCategoryVisit}
             visitedDays={storage.visitedDays}
             onToast={showToast}
           />
@@ -248,6 +254,16 @@ export function App() {
             seenQuoteIds={storage.seenQuoteIds}
             hiddenQuoteIds={storage.hiddenQuoteIds}
             onMarkSeen={storage.markQuoteSeen}
+            recommendationSettings={storage.recommendationSettings}
+            recommendationSignals={storage.recommendationSignals}
+            onUpdateRecommendationSettings={storage.updateRecommendationSettings}
+            onCategoryVisit={storage.recordCategoryVisit}
+            onQuoteOpened={storage.recordQuoteOpened}
+            onQuotesShown={storage.recordQuotesShown}
+            onOpenRecommendationSettings={() => {
+              setSettingsFocusSection('recommendations');
+              setSettingsModalOpen(true);
+            }}
             onToast={showToast}
           />
         )}
@@ -367,10 +383,20 @@ export function App() {
 
       <SettingsModal
         open={settingsModalOpen}
-        onClose={() => setSettingsModalOpen(false)}
+        focusSection={settingsFocusSection}
+        onClose={() => {
+          setSettingsModalOpen(false);
+          setSettingsFocusSection(null);
+        }}
         activeTheme={activeTheme}
         onSetTheme={setTheme}
         onOpenAppearance={() => setAppearanceModalOpen(true)}
+        recommendationSettings={storage.recommendationSettings}
+        onUpdateRecommendationSettings={storage.updateRecommendationSettings}
+        onToggleRecommendationInterest={storage.toggleRecommendationInterest}
+        onClearReadingHistory={storage.clearReadingHistory}
+        onResetRecommendations={storage.resetRecommendations}
+        openedCount={storage.recommendationSignals.openedQuoteIds.length}
         reminderRules={storage.reminderRules}
         onAddReminder={storage.addReminderRule}
         onUpdateReminder={storage.updateReminderRule}

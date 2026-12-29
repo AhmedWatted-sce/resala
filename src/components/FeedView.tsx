@@ -66,6 +66,7 @@ interface FeedViewProps {
   onHideQuote: (quoteId: string) => void;
   onUnhideQuote: (quoteId: string) => void;
   onResetSeenCycle: () => void;
+  onCategoryVisit?: (category: QuoteCategory) => void;
   visitedDays: string[];
   initialViewMode?: FeedViewMode;
   onToast: (
@@ -122,6 +123,7 @@ export const FeedView: React.FC<FeedViewProps> = ({
   onHideQuote,
   onUnhideQuote,
   onResetSeenCycle,
+  onCategoryVisit,
   visitedDays,
   initialViewMode = 'reflect',
   onToast,
@@ -759,7 +761,10 @@ export const FeedView: React.FC<FeedViewProps> = ({
                   role="tab"
                   type="button"
                   aria-selected={active}
-                  onClick={() => setSelectedCategory(cat)}
+                  onClick={() => {
+                    setSelectedCategory(cat);
+                    if (cat !== 'الكل') onCategoryVisit?.(cat);
+                  }}
                   className={`relative py-2.5 text-[13px] whitespace-nowrap shrink-0 min-h-[42px] transition-colors duration-150 cursor-pointer ${
                     active
                       ? 'text-ink font-semibold'

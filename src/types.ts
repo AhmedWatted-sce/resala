@@ -14,6 +14,22 @@ export type FeedViewMode = 'focus' | 'reflect' | 'grid';
 
 export type AppLocale = 'ar';
 
+export type PreferredMessageLength = 'any' | 'short' | 'medium' | 'deep';
+
+export interface RecommendationSettings {
+  enabled: boolean;
+  selectedInterests: QuoteCategory[];
+  preferredLength: PreferredMessageLength;
+  randomDiscoveryMode: boolean;
+}
+
+export interface RecommendationSignals {
+  categoryVisits: Partial<Record<QuoteCategory, number>>;
+  sharedQuoteIds: string[];
+  openedQuoteIds: string[];
+  recentShownIds: string[];
+}
+
 export interface QuoteItem {
   id: string;
   index: number;
@@ -170,4 +186,6 @@ export interface AppBackupPayload {
   signature: string;
   visitedDays: string[];
   streakCount: number;
+  recommendationSettings?: RecommendationSettings;
+  recommendationSignals?: RecommendationSignals;
 }

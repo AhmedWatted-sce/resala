@@ -35,8 +35,18 @@ import {
   X,
 } from 'lucide-react';
 import { getDailyQuoteIndex, QUOTES_DATA } from '../data/quotes';
-import { QuoteItem, ReflectionNote, StudioRemixPayload } from '../types';
+import {
+  QuoteCategory,
+  QuoteItem,
+  RecommendationSettings,
+  RecommendationSignals,
+  ReflectionNote,
+  StudioRemixPayload,
+} from '../types';
 import { readStringArray } from '../utils/cardLayout';
+import {
+  getRecommendedQuotes,
+} from '../utils/recommendationEngine';
 import {
   buildDiscoverySections,
   buildSearchSuggestions,
@@ -70,6 +80,13 @@ interface ExploreViewProps {
   seenQuoteIds: string[];
   hiddenQuoteIds: string[];
   onMarkSeen: (quoteId: string) => void;
+  recommendationSettings: RecommendationSettings;
+  recommendationSignals: RecommendationSignals;
+  onUpdateRecommendationSettings: (patch: Partial<RecommendationSettings>) => void;
+  onCategoryVisit: (category: QuoteCategory) => void;
+  onQuoteOpened: (quoteId: string) => void;
+  onQuotesShown: (quoteIds: string[]) => void;
+  onOpenRecommendationSettings: () => void;
   onToast: (msg: string) => void;
 }
 
@@ -367,6 +384,13 @@ export const ExploreView: React.FC<ExploreViewProps> = ({
   seenQuoteIds,
   hiddenQuoteIds,
   onMarkSeen,
+  recommendationSettings,
+  recommendationSignals,
+  onUpdateRecommendationSettings,
+  onCategoryVisit,
+  onQuoteOpened,
+  onQuotesShown,
+  onOpenRecommendationSettings,
   onToast,
 }) => {
   const [searchQuery, setSearchQuery] = useState('');
@@ -379,6 +403,7 @@ export const ExploreView: React.FC<ExploreViewProps> = ({
   const [showAllThematic, setShowAllThematic] = useState(true);
   const [isLoading, setIsLoading] = useState(false);
   const [copiedId, setCopiedId] = useState<string | null>(null);
+  const [recRefreshSeed, setRecRefreshSeed] = useState(0);
 
   const [recentSearches, setRecentSearches] = useState<string[]>(() => {
     try {
@@ -461,6 +486,75 @@ export const ExploreView: React.FC<ExploreViewProps> = ({
     [dailyQuote.id, likedIds, seenQuoteIds, hiddenQuoteIds]
   );
 
+  const dailyPickIds = useMemo(
+    () => discovery.dailyPicks.map((q) => q.id),
+    [discovery.dailyPicks]
+  );
+
+  const recommendedResult = useMemo(
+    () =>
+      getRecommendedQuotes({
+        quotes: QUOTES_DATA,
+        settings: recommendationSettings,
+        signals: recommendationSignals,
+        likedIds,
+        seenQuoteIds,
+        hiddenQuoteIds,
+        excludeIds: dailyPickIds,
+        limit: 4,
+        refreshSeed: recRefreshSeed,
+        textOnly: true,
+      }),
+    [
+      recommendationSettings,
+      recommendationSignals,
+      likedIds,
+      seenQuoteIds,
+      hiddenQuoteIds,
+      dailyPickIds,
+      recRefreshSeed,
+    ]
+  );
+
+  const allRecommendedResult = useMemo(
+    () =>
+      getRecommendedQuotes({
+        quotes: QUOTES_DATA,
+        settings: recommendationSettings,
+        signals: recommendationSignals,
+        likedIds,
+        seenQuoteIds,
+        hiddenQuoteIds,
+        limit: 40,
+        refreshSeed: recRefreshSeed,
+        textOnly: true,
+      }),
+    [
+      recommendationSettings,
+      recommendationSignals,
+      likedIds,
+      seenQuoteIds,
+      hiddenQuoteIds,
+      recRefreshSeed,
+    ]
+  );
+
+  const recommendedSubtitle = useMemo(() => {
+    if (recommendedResult.mode === 'random') {
+      return 'وضع الاكتشاف العشوائي مفعّل — رسائل متنوعة من خارج التكرار الأخير.';
+    }
+    if (recommendedResult.mode === 'disabled') {
+      return 'التوصيات المخصصة متوقفة حالياً — نعرض لك اختيارات متنوعة.';
+    }
+    if (recommendedResult.mode === 'starter') {
+      return 'مختارات متنوعة من تصنيفات مختلفة لتبدأ رحلتك.';
+    }
+    if (recommendedResult.topCategories.length > 0) {
+      return `مقترحة محلياً لك مع التركيز على: ${recommendedResult.topCategories.join('، ')}.`;
+    }
+    return 'مرتّبة محلياً حسب تفاعلك وطول الرسائل المفضل مع تنويع التصنيفات.';
+  }, [recommendedResult.mode, recommendedResult.topCategories]);
+
   const suggestions = useMemo(
     () => buildSearchSuggestions(QUOTES_DATA, searchQuery, 6),
     [searchQuery]
@@ -483,11 +577,7 @@ export const ExploreView: React.FC<ExploreViewProps> = ({
           base = discovery.dailyPicks;
           break;
         case 'recommended':
-          base = [...visibleText].sort((a, b) => {
-            const aS = likedSet.has(a.id) ? 0 : seenSet.has(a.id) ? 1 : 2;
-            const bS = likedSet.has(b.id) ? 0 : seenSet.has(b.id) ? 1 : 2;
-            return bS - aS;
-          });
+          base = allRecommendedResult.items;
           break;
         case 'recent':
           base = [...visibleText].reverse();
@@ -525,8 +615,8 @@ export const ExploreView: React.FC<ExploreViewProps> = ({
   }, [
     activeCollection,
     discovery.dailyPicks,
+    allRecommendedResult.items,
     hiddenQuoteIds,
-    likedSet,
     seenSet,
     selectedCategory,
     searchQuery,
@@ -585,6 +675,10 @@ export const ExploreView: React.FC<ExploreViewProps> = ({
     setActiveCollection(null);
     triggerFilterPulse();
     if (next !== 'all') {
+      const def = EXPLORE_CATEGORIES.find((c) => c.id === next);
+      if (def?.directCategory) {
+        onCategoryVisit(def.directCategory);
+      }
       window.setTimeout(() => {
         resultsAnchorRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
       }, 80);
@@ -636,6 +730,25 @@ export const ExploreView: React.FC<ExploreViewProps> = ({
     setOpenQuoteList(list);
     setOpenQuoteIndex(idx >= 0 ? idx : 0);
     onMarkSeen(quote.id);
+    onQuoteOpened(quote.id);
+  };
+
+  const handleRefreshRecommendations = () => {
+    const shownIds = recommendedResult.items.map((q) => q.id);
+    if (shownIds.length > 0) onQuotesShown(shownIds);
+    setRecRefreshSeed((s) => s + 1);
+    onToast(
+      recommendationSettings.randomDiscoveryMode
+        ? 'تم تحديث الاكتشاف العشوائي'
+        : 'تم تحديث قائمة مقترحة لك'
+    );
+  };
+
+  const handleToggleRandomDiscovery = () => {
+    const next = !recommendationSettings.randomDiscoveryMode;
+    onUpdateRecommendationSettings({ randomDiscoveryMode: next });
+    setRecRefreshSeed((s) => s + 1);
+    onToast(next ? 'تم تفعيل وضع الاكتشاف العشوائي' : 'تم العودة للتوصيات المخصصة');
   };
 
   const handleOpenNote = (quote: QuoteItem) => {
@@ -1173,27 +1286,84 @@ export const ExploreView: React.FC<ExploreViewProps> = ({
             onAddNote={handleOpenNote}
           />
 
-          {/* 3. مقترحة لك */}
-          <DiscoveryRow
-            title="مقترحة لك"
-            subtitle={
-              discovery.hasPersonalizationSignal
-                ? 'مختارة بناءً على التصنيفات التي قرأتها أو حفظتها.'
-                : 'مختارات متنوعة من تصنيفات مختلفة لتبدأ رحلتك.'
-            }
-            items={discovery.recommended}
-            likedSet={likedSet}
-            copiedId={copiedId}
-            reflections={reflections}
-            seenSet={seenSet}
-            onViewAll={() => handleOpenCollection('recommended')}
-            onOpen={(q) => handleOpenQuote(q, discovery.recommended)}
-            onToggleLike={onToggleLike}
-            onCopy={handleCopy}
-            onShare={onShare}
-            onRemix={handleRemix}
-            onAddNote={handleOpenNote}
-          />
+          {/* 3. مقترحة لك (Powered by local rule-based recommendation engine) */}
+          <section className="flex flex-col gap-3.5">
+            <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-2.5">
+              <div className="min-w-0">
+                <h2 className="font-display text-2xl md:text-[26px] font-bold text-ink leading-tight">
+                  مقترحة لك
+                </h2>
+                <p className="font-ui text-xs text-ink-soft mt-0.5 leading-relaxed">
+                  {recommendedSubtitle}
+                </p>
+              </div>
+              <div className="flex flex-wrap items-center gap-1.5 shrink-0">
+                <button
+                  type="button"
+                  aria-pressed={recommendationSettings.randomDiscoveryMode}
+                  onClick={handleToggleRandomDiscovery}
+                  className={`inline-flex items-center gap-1.5 h-[32px] px-2.5 rounded-lg border font-ui text-[11px] font-medium transition-colors cursor-pointer ${
+                    recommendationSettings.randomDiscoveryMode
+                      ? 'bg-cta-bg text-cta-fg border-cta-bg font-semibold'
+                      : 'bg-ivory text-ink-2 border-line hover:border-brass/65 hover:text-ink'
+                  }`}
+                >
+                  <Shuffle className="w-3.5 h-3.5" strokeWidth={1.9} />
+                  <span>اكتشاف عشوائي</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={handleRefreshRecommendations}
+                  aria-label="تحديث التوصيات"
+                  className="inline-flex items-center gap-1.5 h-[32px] px-2.5 rounded-lg border border-line bg-ivory text-ink-2 hover:border-brass/65 hover:text-ink font-ui text-[11px] font-medium cursor-pointer"
+                >
+                  <RotateCcw className="w-3.5 h-3.5 text-brass-text" strokeWidth={1.9} />
+                  <span>تحديث</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={onOpenRecommendationSettings}
+                  className="inline-flex items-center gap-1.5 h-[32px] px-2.5 rounded-lg border border-line bg-ivory text-ink-2 hover:border-brass/65 hover:text-ink font-ui text-[11px] font-medium cursor-pointer"
+                >
+                  <SlidersHorizontal className="w-3.5 h-3.5 text-brass-text" strokeWidth={1.9} />
+                  <span>إدارة التوصيات</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => handleOpenCollection('recommended')}
+                  className="inline-flex items-center gap-0.5 text-xs font-ui font-semibold text-brass-text hover:underline cursor-pointer mr-1"
+                >
+                  <span>عرض الكل</span>
+                  <ChevronLeft className="w-3.5 h-3.5" />
+                </button>
+              </div>
+            </div>
+
+            {recommendedResult.items.length > 0 ? (
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+                {recommendedResult.items.map((quote) => (
+                  <ExploreCard
+                    key={quote.id}
+                    quote={quote}
+                    isLiked={likedSet.has(quote.id)}
+                    isCopied={copiedId === quote.id}
+                    hasNote={Boolean(reflections[quote.id]?.text?.trim())}
+                    isUnread={!seenSet.has(quote.id)}
+                    onOpen={(q) => handleOpenQuote(q, recommendedResult.items)}
+                    onToggleLike={onToggleLike}
+                    onCopy={handleCopy}
+                    onShare={onShare}
+                    onRemix={handleRemix}
+                    onAddNote={handleOpenNote}
+                  />
+                ))}
+              </div>
+            ) : (
+              <div className="rounded-xl border border-line bg-ivory p-6 text-center text-xs text-ink-soft font-ui">
+                لا توجد رسائل متاحة حالياً ضمن هذه الإعدادات.
+              </div>
+            )}
+          </section>
 
           {/* 4. أضيفت حديثًا */}
           <DiscoveryRow

@@ -6,6 +6,8 @@ import {
   FolderTone,
   JournalEntry,
   QuoteCategory,
+  RecommendationSettings,
+  RecommendationSignals,
   ReflectionNote,
   ReminderRule,
   SavedFolder,
@@ -13,6 +15,16 @@ import {
   TimeCapsule,
 } from '../types';
 import { idbGet, idbSet } from '../utils/idbStorage';
+import {
+  DEFAULT_RECOMMENDATION_SETTINGS,
+  EMPTY_RECOMMENDATION_SIGNALS,
+  incrementCategoryVisit,
+  parseRecommendationSettings,
+  parseRecommendationSignals,
+  prependUniqueId,
+  RECOMMENDATION_SETTINGS_KEY,
+  RECOMMENDATION_SIGNALS_KEY,
+} from '../utils/recommendationEngine';
 
 function readJson<T>(key: string, fallback: T): T {
   try {
@@ -135,6 +147,14 @@ export function useAppStorage() {
   const [streakCount, setStreakCount] = useState<number>(1);
   const [visitedDays, setVisitedDays] = useState<string[]>([]);
 
+  const [recommendationSettings, setRecommendationSettings] = useState<RecommendationSettings>(
+    () => parseRecommendationSettings(readJson<unknown>(RECOMMENDATION_SETTINGS_KEY, null))
+  );
+
+  const [recommendationSignals, setRecommendationSignals] = useState<RecommendationSignals>(() =>
+    parseRecommendationSignals(readJson<unknown>(RECOMMENDATION_SIGNALS_KEY, null))
+  );
+
   const skipFirstIdbPersist = useRef(true);
 
   // Hydrate large records from IndexedDB on mount (with seamless migration from localStorage)
@@ -246,6 +266,14 @@ export function useAppStorage() {
       }
     }
   }, [reminderRules]);
+
+  useEffect(() => {
+    writeJsonSafe(RECOMMENDATION_SETTINGS_KEY, recommendationSettings);
+  }, [recommendationSettings]);
+
+  useEffect(() => {
+    writeJsonSafe(RECOMMENDATION_SIGNALS_KEY, recommendationSignals);
+  }, [recommendationSignals]);
 
   // Sync heavy collections to IndexedDB
   useEffect(() => {
@@ -369,6 +397,82 @@ export function useAppStorage() {
 
   const restoreHiddenQuotes = useCallback(() => {
     setHiddenQuoteIds([]);
+  }, []);
+
+  // Local personalized recommendation settings & interaction signals (never reads journal entries)
+  const updateRecommendationSettings = useCallback(
+    (patch: Partial<RecommendationSettings>) => {
+      setRecommendationSettings((prev) => ({ ...prev, ...patch }));
+    },
+    []
+  );
+
+  const toggleRecommendationInterest = useCallback((category: QuoteCategory) => {
+    setRecommendationSettings((prev) => {
+      const exists = prev.selectedInterests.includes(category);
+      const next = exists
+        ? prev.selectedInterests.filter((c) => c !== category)
+        : [...prev.selectedInterests, category];
+      return { ...prev, selectedInterests: next };
+    });
+  }, []);
+
+  const recordCategoryVisit = useCallback((category: QuoteCategory) => {
+    setRecommendationSignals((prev) => ({
+      ...prev,
+      categoryVisits: incrementCategoryVisit(prev.categoryVisits, category),
+    }));
+  }, []);
+
+  const recordQuoteOpened = useCallback((quoteId: string) => {
+    if (!quoteId) return;
+    setRecommendationSignals((prev) => ({
+      ...prev,
+      openedQuoteIds: prependUniqueId(prev.openedQuoteIds, quoteId, 160),
+    }));
+  }, []);
+
+  const recordQuoteShared = useCallback((quoteId: string) => {
+    if (!quoteId) return;
+    setRecommendationSignals((prev) => ({
+      ...prev,
+      sharedQuoteIds: prependUniqueId(prev.sharedQuoteIds, quoteId, 120),
+    }));
+  }, []);
+
+  const recordQuotesShown = useCallback((quoteIds: string[]) => {
+    if (!quoteIds.length) return;
+    setRecommendationSignals((prev) => {
+      let next = prev.recentShownIds;
+      let changed = false;
+      for (const id of quoteIds) {
+        if (!id) continue;
+        if (!next.includes(id)) changed = true;
+        next = prependUniqueId(next, id, 40);
+      }
+      if (!changed && next.length === prev.recentShownIds.length) return prev;
+      return { ...prev, recentShownIds: next };
+    });
+  }, []);
+
+  const clearReadingHistory = useCallback(() => {
+    setSeenQuoteIds([]);
+    setRecommendationSignals((prev) => ({
+      ...prev,
+      openedQuoteIds: [],
+      recentShownIds: [],
+    }));
+  }, []);
+
+  const resetRecommendations = useCallback(() => {
+    setRecommendationSettings({ ...DEFAULT_RECOMMENDATION_SETTINGS });
+    setRecommendationSignals({
+      ...EMPTY_RECOMMENDATION_SIGNALS,
+      categoryVisits: {},
+      sharedQuoteIds: [],
+      openedQuoteIds: [],
+      recentShownIds: [],
+    });
   }, []);
 
   // Journal CRUD (free standalone entries + quote-linked reflections)
@@ -567,6 +671,8 @@ export function useAppStorage() {
       signature,
       visitedDays,
       streakCount,
+      recommendationSettings,
+      recommendationSignals,
     };
   }, [
     likedIds,
@@ -582,6 +688,8 @@ export function useAppStorage() {
     signature,
     visitedDays,
     streakCount,
+    recommendationSettings,
+    recommendationSignals,
   ]);
 
   const importBackupPayload = useCallback((data: Partial<AppBackupPayload>): boolean => {
@@ -604,6 +712,12 @@ export function useAppStorage() {
       if (typeof data.streakCount === 'number' && data.streakCount >= 1) {
         setStreakCount(data.streakCount);
         localStorage.setItem('streakCount', String(data.streakCount));
+      }
+      if (data.recommendationSettings) {
+        setRecommendationSettings(parseRecommendationSettings(data.recommendationSettings));
+      }
+      if (data.recommendationSignals) {
+        setRecommendationSignals(parseRecommendationSignals(data.recommendationSignals));
       }
       return true;
     } catch {
@@ -657,6 +771,16 @@ export function useAppStorage() {
     setReminderTime,
     streakCount,
     visitedDays,
+    recommendationSettings,
+    recommendationSignals,
+    updateRecommendationSettings,
+    toggleRecommendationInterest,
+    recordCategoryVisit,
+    recordQuoteOpened,
+    recordQuoteShared,
+    recordQuotesShown,
+    clearReadingHistory,
+    resetRecommendations,
     exportBackupPayload,
     importBackupPayload,
   };

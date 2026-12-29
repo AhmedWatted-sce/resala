@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import {
   Bell,
   ChevronLeft,
@@ -8,12 +8,21 @@ import {
   Palette,
   Plus,
   RotateCcw,
+  ShieldCheck,
+  Shuffle,
+  SlidersHorizontal,
   Trash2,
   Upload,
   X,
 } from 'lucide-react';
 import { CATEGORIES } from '../data/quotes';
-import { AppBackupPayload, QuoteCategory, ReminderRule } from '../types';
+import {
+  AppBackupPayload,
+  PreferredMessageLength,
+  QuoteCategory,
+  RecommendationSettings,
+  ReminderRule,
+} from '../types';
 import { downloadJsonFile } from '../utils/media';
 import { clearJournalPin, hasJournalPin, setJournalPin } from '../utils/pinLock';
 import { THEME_DEFINITIONS, ThemeDefinition, ThemeId } from '../utils/themes';
@@ -21,9 +30,16 @@ import { THEME_DEFINITIONS, ThemeDefinition, ThemeId } from '../utils/themes';
 interface SettingsModalProps {
   open: boolean;
   onClose: () => void;
+  focusSection?: 'recommendations' | null;
   activeTheme: ThemeDefinition;
   onSetTheme: (theme: ThemeId) => void;
   onOpenAppearance: () => void;
+  recommendationSettings: RecommendationSettings;
+  onUpdateRecommendationSettings: (patch: Partial<RecommendationSettings>) => void;
+  onToggleRecommendationInterest: (category: QuoteCategory) => void;
+  onClearReadingHistory: () => void;
+  onResetRecommendations: () => void;
+  openedCount: number;
   reminderRules: ReminderRule[];
   onAddReminder: (label: string, time: string, category: 'الكل' | QuoteCategory) => void;
   onUpdateReminder: (id: string, patch: Partial<ReminderRule>) => void;
@@ -38,12 +54,30 @@ interface SettingsModalProps {
   onToast: (msg: string) => void;
 }
 
+const CORE_INTEREST_CATEGORIES: QuoteCategory[] = CATEGORIES.filter(
+  (c): c is QuoteCategory => c !== 'الكل'
+);
+
+const PREFERRED_LENGTH_OPTIONS: { id: PreferredMessageLength; label: string }[] = [
+  { id: 'any', label: 'كل الأطوال' },
+  { id: 'short', label: 'قصيرة' },
+  { id: 'medium', label: 'متوسطة' },
+  { id: 'deep', label: 'عميقة' },
+];
+
 export const SettingsModal: React.FC<SettingsModalProps> = ({
   open,
   onClose,
+  focusSection,
   activeTheme,
   onSetTheme,
   onOpenAppearance,
+  recommendationSettings,
+  onUpdateRecommendationSettings,
+  onToggleRecommendationInterest,
+  onClearReadingHistory,
+  onResetRecommendations,
+  openedCount,
   reminderRules,
   onAddReminder,
   onUpdateReminder,
@@ -62,6 +96,16 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
   const [remCategory, setRemCategory] = useState<'الكل' | QuoteCategory>('طمأنينة');
   const [pinDraft, setPinDraft] = useState('');
   const [pinEnabled, setPinEnabled] = useState(() => hasJournalPin());
+  const recSectionRef = useRef<HTMLElement | null>(null);
+
+  useEffect(() => {
+    if (open && focusSection === 'recommendations') {
+      const id = window.setTimeout(() => {
+        recSectionRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      }, 60);
+      return () => window.clearTimeout(id);
+    }
+  }, [open, focusSection]);
 
   if (!open) return null;
 
@@ -223,6 +267,199 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                 </button>
               );
             })}
+          </div>
+        </section>
+
+        {/* Personalized Recommendations & Privacy Controls */}
+        <section
+          ref={recSectionRef}
+          id="settings-recommendations"
+          className="pt-4 border-t border-line flex flex-col gap-3.5 scroll-mt-4"
+        >
+          <div className="flex items-center justify-between gap-2">
+            <div className="flex items-center gap-2 text-sm font-bold text-ink">
+              <SlidersHorizontal className="w-4 h-4 text-brass-text" />
+              <span>التوصيات المخصصة والخصوصية</span>
+            </div>
+            <span className="text-[11px] font-ui text-ink-muted">
+              {recommendationSettings.enabled ? 'مفعّلة محلياً' : 'متوقفة'}
+            </span>
+          </div>
+
+          <p className="flex items-start gap-2 text-[11px] text-ink-muted leading-relaxed bg-canvas/70 border border-line rounded-xl px-3 py-2.5">
+            <ShieldCheck className="w-3.5 h-3.5 text-brass-text shrink-0 mt-0.5" />
+            <span>
+              تعتمد التوصيات على تفاعلك الاختياري داخل التطبيق فقط (المفضلة، التصنيفات، الطول المفضل)، ولا تحلل يومياتك أو خواطرك ولا ترسل أي بيانات خارج جهازك.
+            </span>
+          </p>
+
+          {/* Toggle: تفعيل التوصيات المخصصة */}
+          <div className="flex items-center justify-between gap-4 p-3.5 rounded-xl bg-canvas border border-line">
+            <div className="min-w-0">
+              <div className="text-xs font-bold text-ink">تفعيل التوصيات المخصصة</div>
+              <div className="text-[11px] text-ink-soft leading-relaxed mt-0.5">
+                إيقافه يعرض اختيارات متنوعة دون الاعتماد على سجل تفاعلك.
+              </div>
+            </div>
+            <button
+              type="button"
+              role="switch"
+              aria-checked={recommendationSettings.enabled}
+              aria-label="تفعيل التوصيات المخصصة"
+              onClick={() => {
+                const next = !recommendationSettings.enabled;
+                onUpdateRecommendationSettings({ enabled: next });
+                onToast(next ? 'تم تفعيل التوصيات المخصصة' : 'تم إيقاف التخصيص مؤقتاً');
+              }}
+              className={`w-11 h-6 rounded-full p-0.5 transition-colors shrink-0 cursor-pointer border ${
+                recommendationSettings.enabled
+                  ? 'bg-cta-bg border-cta-bg'
+                  : 'bg-ivory border-line-strong'
+              }`}
+            >
+              <span
+                className={`block w-4.5 h-4.5 rounded-full transition-transform ${
+                  recommendationSettings.enabled
+                    ? 'bg-cta-fg -translate-x-5'
+                    : 'bg-ink-muted translate-x-0'
+                }`}
+              />
+            </button>
+          </div>
+
+          {/* Optional Random Discovery Mode */}
+          <div className="flex items-center justify-between gap-4 p-3.5 rounded-xl bg-canvas border border-line">
+            <div className="flex items-start gap-2.5 min-w-0">
+              <Shuffle className="w-3.5 h-3.5 text-brass-text shrink-0 mt-0.5" />
+              <div className="min-w-0">
+                <div className="text-xs font-bold text-ink">وضع الاكتشاف العشوائي</div>
+                <div className="text-[11px] text-ink-soft leading-relaxed mt-0.5">
+                  عرض رسائل عشوائية متنوعة في «مقترحة لك» بدلاً من الترتيب المخصّص.
+                </div>
+              </div>
+            </div>
+            <button
+              type="button"
+              role="switch"
+              aria-checked={recommendationSettings.randomDiscoveryMode}
+              aria-label="وضع الاكتشاف العشوائي"
+              onClick={() => {
+                const next = !recommendationSettings.randomDiscoveryMode;
+                onUpdateRecommendationSettings({ randomDiscoveryMode: next });
+                onToast(next ? 'تم تفعيل الاكتشاف العشوائي' : 'تم العودة للترتيب الذكي');
+              }}
+              className={`w-11 h-6 rounded-full p-0.5 transition-colors shrink-0 cursor-pointer border ${
+                recommendationSettings.randomDiscoveryMode
+                  ? 'bg-cta-bg border-cta-bg'
+                  : 'bg-ivory border-line-strong'
+              }`}
+            >
+              <span
+                className={`block w-4.5 h-4.5 rounded-full transition-transform ${
+                  recommendationSettings.randomDiscoveryMode
+                    ? 'bg-cta-fg -translate-x-5'
+                    : 'bg-ink-muted translate-x-0'
+                }`}
+              />
+            </button>
+          </div>
+
+          {/* Interests Manager: إدارة الاهتمامات */}
+          <div
+            className={`flex flex-col gap-2 transition-opacity ${
+              recommendationSettings.enabled ? 'opacity-100' : 'opacity-55 pointer-events-none'
+            }`}
+          >
+            <div className="flex items-center justify-between text-xs">
+              <span className="font-bold text-ink">إدارة الاهتمامات</span>
+              <span className="text-[11px] text-ink-muted tabular-nums">
+                {recommendationSettings.selectedInterests.length > 0
+                  ? `${recommendationSettings.selectedInterests.length} مختارة`
+                  : 'تلقائي حسب القراءة'}
+              </span>
+            </div>
+            <div className="grid grid-cols-4 gap-1.5">
+              {CORE_INTEREST_CATEGORIES.map((cat) => {
+                const selected = recommendationSettings.selectedInterests.includes(cat);
+                return (
+                  <button
+                    key={cat}
+                    type="button"
+                    aria-pressed={selected}
+                    onClick={() => onToggleRecommendationInterest(cat)}
+                    className={`h-[34px] px-2 rounded-lg font-ui text-[11px] font-medium border transition-colors cursor-pointer truncate ${
+                      selected
+                        ? 'bg-cta-bg text-cta-fg border-cta-bg font-semibold'
+                        : 'bg-canvas text-ink-2 border-line hover:border-brass/65 hover:text-ink'
+                    }`}
+                  >
+                    {cat}
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+
+          {/* Preferred Message Length */}
+          <div
+            className={`flex flex-col gap-2 transition-opacity ${
+              recommendationSettings.enabled ? 'opacity-100' : 'opacity-55 pointer-events-none'
+            }`}
+          >
+            <span className="text-xs font-bold text-ink">طول الرسائل المفضّل</span>
+            <div className="grid grid-cols-4 gap-1.5">
+              {PREFERRED_LENGTH_OPTIONS.map((opt) => {
+                const active = recommendationSettings.preferredLength === opt.id;
+                return (
+                  <button
+                    key={opt.id}
+                    type="button"
+                    aria-pressed={active}
+                    onClick={() =>
+                      onUpdateRecommendationSettings({ preferredLength: opt.id })
+                    }
+                    className={`h-[32px] px-2 rounded-lg font-ui text-[11px] border transition-colors cursor-pointer whitespace-nowrap ${
+                      active
+                        ? 'bg-canvas text-ink border-brass font-semibold ring-1 ring-brass/35'
+                        : 'bg-ivory text-ink-2 border-line hover:border-brass/60'
+                    }`}
+                  >
+                    {opt.label}
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+
+          {/* Privacy Reset Controls: مسح سجل القراءة & إعادة ضبط التوصيات */}
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 pt-1">
+            <button
+              type="button"
+              onClick={() => {
+                onClearReadingHistory();
+                onToast('تم مسح سجل القراءة المحلي');
+              }}
+              className="flex items-center justify-center gap-1.5 h-[38px] px-3 rounded-lg bg-canvas border border-line hover:border-brass/65 text-xs font-semibold text-ink cursor-pointer"
+            >
+              <Trash2 className="w-3.5 h-3.5 text-brass-text" />
+              <span>مسح سجل القراءة</span>
+              {seenCount + openedCount > 0 && (
+                <span className="text-[10px] text-ink-muted tabular-nums">
+                  ({seenCount})
+                </span>
+              )}
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                onResetRecommendations();
+                onToast('تمت إعادة ضبط التوصيات مع الاحتفاظ بمفضلاتك');
+              }}
+              className="flex items-center justify-center gap-1.5 h-[38px] px-3 rounded-lg bg-canvas border border-line hover:border-brass/65 text-xs font-semibold text-ink cursor-pointer"
+            >
+              <RotateCcw className="w-3.5 h-3.5 text-brass-text" />
+              <span>إعادة ضبط التوصيات</span>
+            </button>
           </div>
         </section>
 
