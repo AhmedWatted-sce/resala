@@ -113,6 +113,12 @@ import {
   zoomOutStep,
 } from '../utils/studioEngine';
 import {
+  getPrimaryTextLayer,
+  instantiateTemplateLayers,
+  parseIdListStorage,
+  pushRecentTemplateId,
+} from '../utils/templateEngine';
+import {
   BackdropControlsState,
   STUDIO_ICONS,
   StudioDockTab,
@@ -120,6 +126,10 @@ import {
 } from './StudioInspectorPanel';
 import { StudioOrnamentSvg } from './StudioOrnamentSvg';
 import { StudioPlatformIcon } from './StudioPlatformIcon';
+import { StudioTemplateGalleryModal } from './StudioTemplateGalleryModal';
+
+const TEMPLATE_FAVS_KEY = 'risala_studio_template_favs_v1';
+const TEMPLATE_RECENT_KEY = 'risala_studio_template_recent_v1';
 
 interface StudioViewProps {
   initialRemix: StudioRemixPayload | null;
@@ -209,6 +219,23 @@ export const StudioView: React.FC<StudioViewProps> = ({
   const [inspectorOpen, setInspectorOpen] = useState<boolean>(true);
 
   const [activeDock, setActiveDock] = useState<StudioDockTab>('templates');
+  const [templateGalleryOpen, setTemplateGalleryOpen] = useState<boolean>(false);
+  const [livePreviewTemplates, setLivePreviewTemplates] = useState<boolean>(false);
+  const [preserveTemplateText, setPreserveTemplateText] = useState<boolean>(true);
+  const [favoriteTemplateIds, setFavoriteTemplateIds] = useState<string[]>(() => {
+    try {
+      return parseIdListStorage(window.localStorage.getItem(TEMPLATE_FAVS_KEY));
+    } catch {
+      return [];
+    }
+  });
+  const [recentTemplateIds, setRecentTemplateIds] = useState<string[]>(() => {
+    try {
+      return parseIdListStorage(window.localStorage.getItem(TEMPLATE_RECENT_KEY));
+    } catch {
+      return [];
+    }
+  });
   const [exportMenuOpen, setExportMenuOpen] = useState<boolean>(false);
   const [bgModalOpen, setBgModalOpen] = useState(false);
   const [reviewModalOpen, setReviewModalOpen] = useState(false);
@@ -800,25 +827,62 @@ export const StudioView: React.FC<StudioViewProps> = ({
     e.target.value = '';
   };
 
+  const toggleFavoriteTemplate = useCallback(
+    (id: string) => {
+      setFavoriteTemplateIds((prev) => {
+        const next = prev.includes(id) ? prev.filter((x) => x !== id) : [id, ...prev];
+        try {
+          window.localStorage.setItem(TEMPLATE_FAVS_KEY, JSON.stringify(next));
+        } catch {
+          // ignore storage quota errors
+        }
+        return next;
+      });
+    },
+    []
+  );
+
+  const currentMessageText = useMemo(() => {
+    const primary = getPrimaryTextLayer(layers);
+    return primary?.text || '';
+  }, [layers]);
+
   const applyTemplate = (tpl: StudioTemplate) => {
     hasUserEditedRef.current = true;
     setRatio(tpl.ratio);
     setBackdropType(tpl.backdropType);
     setBackdropValue(tpl.backdropValue);
-    if (tpl.backdropBaseColor) setBackdropBaseColor(tpl.backdropBaseColor);
+    setBackdropBaseColor(tpl.backdropBaseColor || '#FCFBF8');
     setBgPosX(50);
     setBgPosY(50);
     setBgDim(tpl.bgDim);
-    setBgOverlayOpacity(tpl.bgDim);
+    setBgOverlayColor(tpl.bgOverlayColor || '#08080A');
+    setBgOverlayOpacity(tpl.bgOverlayOpacity ?? tpl.bgDim ?? 0);
     setBgBlur(tpl.bgBlur);
     setBgBrightness(100);
     setBgContrast(100);
     setBgSaturation(100);
-    const cloned = tpl.layers.map((l, idx) => ({ ...l, id: `${tpl.id}-${idx}-${Date.now()}` }));
-    commitHistory(cloned);
-    const firstText = cloned.find((l) => l.type === 'text');
-    setSelectedIds(firstText ? [firstText.id] : cloned[0] ? [cloned[0].id] : []);
+    setBgNoise(tpl.bgNoise ?? 0);
+    setBgVignette(tpl.bgVignette ?? 0);
+
+    const { layers: nextLayers, primaryId } = instantiateTemplateLayers(tpl, {
+      preserveText: preserveTemplateText,
+      currentText: currentMessageText,
+    });
+    commitHistory(nextLayers);
+    setSelectedIds(primaryId ? [primaryId] : nextLayers[0] ? [nextLayers[0].id] : []);
     setActiveDock('text');
+
+    setRecentTemplateIds((prev) => {
+      const next = pushRecentTemplateId(prev, tpl.id);
+      try {
+        window.localStorage.setItem(TEMPLATE_RECENT_KEY, JSON.stringify(next));
+      } catch {
+        // ignore storage quota errors
+      }
+      return next;
+    });
+
     onToast(`تم تطبيق قالب "${tpl.name}"`);
     requestAnimationFrame(() => fitCanvasToScreen());
   };
@@ -926,7 +990,9 @@ export const StudioView: React.FC<StudioViewProps> = ({
       }
 
       if (e.key === 'Escape') {
-        if (editingTextId) {
+        if (templateGalleryOpen) {
+          setTemplateGalleryOpen(false);
+        } else if (editingTextId) {
           setEditingTextId(null);
         } else if (exportMenuOpen) {
           setExportMenuOpen(false);
@@ -1025,6 +1091,7 @@ export const StudioView: React.FC<StudioViewProps> = ({
     editingTextId,
     exportMenuOpen,
     bgModalOpen,
+    templateGalleryOpen,
     handMode,
     isFullscreen,
   ]);
@@ -1886,7 +1953,7 @@ export const StudioView: React.FC<StudioViewProps> = ({
                   backdropType === 'solid'
                     ? backdropValue
                     : activeTexturePreset
-                    ? activeTexturePreset.baseColor
+                    ? backdropBaseColor || activeTexturePreset.baseColor
                     : '#08080A',
                 backgroundImage:
                   backdropType === 'gradient' || backdropType === 'radial'
@@ -2527,10 +2594,34 @@ export const StudioView: React.FC<StudioViewProps> = ({
             onDeleteDraft={onDeleteDraft}
             onSaveDraftClick={handleSaveDraftClick}
             onApplyTemplate={applyTemplate}
+            favoriteTemplateIds={favoriteTemplateIds}
+            recentTemplateIds={recentTemplateIds}
+            onToggleFavoriteTemplate={toggleFavoriteTemplate}
+            livePreviewTemplates={livePreviewTemplates}
+            onToggleLivePreviewTemplates={() => setLivePreviewTemplates((v) => !v)}
+            preserveTemplateText={preserveTemplateText}
+            onTogglePreserveTemplateText={() => setPreserveTemplateText((v) => !v)}
+            currentMessageText={currentMessageText}
+            onOpenTemplateGallery={() => setTemplateGalleryOpen(true)}
             onToast={onToast}
           />
         )}
       </div>
+
+      {/* Full-Screen 52-Template Library Gallery Modal */}
+      <StudioTemplateGalleryModal
+        open={templateGalleryOpen}
+        onClose={() => setTemplateGalleryOpen(false)}
+        onApplyTemplate={applyTemplate}
+        favoriteIds={favoriteTemplateIds}
+        recentIds={recentTemplateIds}
+        onToggleFavorite={toggleFavoriteTemplate}
+        livePreviewEnabled={livePreviewTemplates}
+        onToggleLivePreview={() => setLivePreviewTemplates((v) => !v)}
+        preserveText={preserveTemplateText}
+        onTogglePreserveText={() => setPreserveTemplateText((v) => !v)}
+        currentMessageText={currentMessageText}
+      />
 
       {/* Backgrounds Gallery Modal */}
       {bgModalOpen && (

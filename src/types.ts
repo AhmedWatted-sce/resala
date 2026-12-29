@@ -195,16 +195,52 @@ export interface StudioBackdrop {
   recommendedTextColor?: string;
 }
 
+export type TemplateCategory =
+  | 'minimalist'
+  | 'luxury-black-gold'
+  | 'ivory-classic'
+  | 'modern-arabic'
+  | 'islamic-geometric'
+  | 'traditional-arabic'
+  | 'elegant-typography'
+  | 'nature-inspired'
+  | 'dark-photography'
+  | 'paper-texture'
+  | 'vintage'
+  | 'floral'
+  | 'olive-green'
+  | 'desert-colors'
+  | 'night-sky'
+  | 'modern-editorial'
+  | 'ramadan'
+  | 'eid'
+  | 'friday'
+  | 'motivational'
+  | 'graduation'
+  | 'birthday'
+  | 'friendship'
+  | 'gratitude'
+  | 'personal-letters';
+
 export interface StudioTemplate {
   id: string;
   name: string;
   subtitle: string;
+  category?: TemplateCategory;
   ratio: CanvasRatio;
+  supportedRatios?: CanvasRatio[];
+  tags?: string[];
+  primaryFont?: string;
+  palette?: string[];
   backdropType: StudioBackdropType;
   backdropValue: string;
   backdropBaseColor?: string;
   bgDim: number;
   bgBlur: number;
+  bgOverlayColor?: string;
+  bgOverlayOpacity?: number;
+  bgNoise?: number;
+  bgVignette?: number;
   layers: StudioLayer[];
 }
 

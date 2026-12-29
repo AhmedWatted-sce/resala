@@ -14,6 +14,7 @@ import {
   AtSign,
   ChevronsDown,
   ChevronsUp,
+  Clock,
   CopyPlus,
   Crown,
   Eraser,
@@ -34,6 +35,7 @@ import {
   QrCode,
   Quote,
   RotateCcw,
+  Search,
   Shapes,
   Sparkles,
   Star,
@@ -67,6 +69,7 @@ import {
   StudioDraft,
   StudioLayer,
   StudioTemplate,
+  TemplateCategory,
 } from '../types';
 import {
   computeAutoFontSize,
@@ -74,8 +77,16 @@ import {
   smartWrapArabicText,
 } from '../utils/studioAdvanced';
 import { AlignmentKind, getLayerDisplayLabel } from '../utils/studioEngine';
+import {
+  filterStudioTemplates,
+  getTemplateCategoryLabel,
+  isMeaningfulUserText,
+  TEMPLATE_CATEGORIES,
+  TemplateFilterMode,
+} from '../utils/templateEngine';
 import { StudioOrnamentSvg } from './StudioOrnamentSvg';
 import { StudioPlatformIcon } from './StudioPlatformIcon';
+import { StudioTemplatePreview } from './StudioTemplatePreview';
 
 export type StudioDockTab =
   | 'templates'
@@ -168,6 +179,15 @@ interface StudioInspectorPanelProps {
   onDeleteDraft: (id: string) => void;
   onSaveDraftClick: () => void;
   onApplyTemplate: (tpl: StudioTemplate) => void;
+  favoriteTemplateIds: string[];
+  recentTemplateIds: string[];
+  onToggleFavoriteTemplate: (id: string) => void;
+  livePreviewTemplates: boolean;
+  onToggleLivePreviewTemplates: () => void;
+  preserveTemplateText: boolean;
+  onTogglePreserveTemplateText: () => void;
+  currentMessageText: string;
+  onOpenTemplateGallery: () => void;
   onToast: (msg: string) => void;
 }
 
@@ -253,6 +273,15 @@ export const StudioInspectorPanel: React.FC<StudioInspectorPanelProps> = ({
   onDeleteDraft,
   onSaveDraftClick,
   onApplyTemplate,
+  favoriteTemplateIds,
+  recentTemplateIds,
+  onToggleFavoriteTemplate,
+  livePreviewTemplates,
+  onToggleLivePreviewTemplates,
+  preserveTemplateText,
+  onTogglePreserveTemplateText,
+  currentMessageText,
+  onOpenTemplateGallery,
   onToast,
 }) => {
   const [bgSection, setBgSection] = useState<'solid' | 'linear' | 'radial' | 'texture' | 'pattern' | 'photo'>('solid');
@@ -263,6 +292,23 @@ export const StudioInspectorPanel: React.FC<StudioInspectorPanelProps> = ({
   const [bgRemoveTolerance, setBgRemoveTolerance] = useState(42);
   const [bgRemoveMode, setBgRemoveMode] = useState<'auto-corners' | 'color'>('auto-corners');
   const [bgRemoveHex, setBgRemoveHex] = useState('#FFFFFF');
+  const [tplQuery, setTplQuery] = useState('');
+  const [tplMode, setTplMode] = useState<TemplateFilterMode>('all');
+  const [tplCategory, setTplCategory] = useState<'all' | TemplateCategory>('all');
+
+  const favTemplateSet = useMemo(() => new Set(favoriteTemplateIds), [favoriteTemplateIds]);
+  const hasUserPreviewText = isMeaningfulUserText(currentMessageText);
+  const filteredTemplates = useMemo(
+    () =>
+      filterStudioTemplates(STUDIO_TEMPLATES, {
+        query: tplQuery,
+        category: tplCategory,
+        mode: tplMode,
+        favoriteIds: favoriteTemplateIds,
+        recentIds: recentTemplateIds,
+      }),
+    [tplQuery, tplCategory, tplMode, favoriteTemplateIds, recentTemplateIds]
+  );
 
   const sortedLayersTopDown = useMemo(
     () => [...layers].sort((a, b) => b.zIndex - a.zIndex),
@@ -427,57 +473,189 @@ export const StudioInspectorPanel: React.FC<StudioInspectorPanelProps> = ({
       <div className="flex-1 min-w-0 overflow-y-auto p-3.5 flex flex-col gap-3.5">
         {/* 1. القوالب */}
         {activeDock === 'templates' && (
-          <div className="flex flex-col gap-3">
-            <p className="text-[11px] text-ink-soft">
-              اختر قالباً جاهزاً لتطبيقه مع ملاءمة اللوحة تلقائياً:
-            </p>
-            <div className="grid grid-cols-2 gap-2">
-              {STUDIO_TEMPLATES.map((tpl) => {
-                const previewText = tpl.layers.find((l) => l.type === 'text');
-                return (
-                  <button
-                    key={tpl.id}
-                    type="button"
-                    onClick={() => onApplyTemplate(tpl)}
-                    className="group text-right rounded-xl overflow-hidden border border-line hover:border-brass transition-colors bg-canvas cursor-pointer flex flex-col"
-                  >
-                    <div
-                      style={
-                        tpl.backdropType === 'gradient' || tpl.backdropType === 'radial'
-                          ? { backgroundImage: tpl.backdropValue }
-                          : tpl.backdropType === 'solid'
-                          ? { backgroundColor: tpl.backdropValue }
-                          : undefined
-                      }
-                      className="relative h-22 w-full flex items-center justify-center p-2 overflow-hidden"
-                    >
-                      {tpl.backdropType === 'image' && (
-                        <img
-                          src={tpl.backdropValue}
-                          alt={tpl.name}
-                          className="absolute inset-0 w-full h-full object-cover"
-                        />
-                      )}
-                      <span
-                        style={{
-                          color: previewText?.color || '#1B1917',
-                          fontFamily: previewText?.fontFamily || 'Amiri',
-                        }}
-                        className="relative z-10 text-[11px] font-bold line-clamp-2 text-center leading-snug"
-                      >
-                        {previewText?.text || tpl.name}
-                      </span>
-                    </div>
-                    <div className="p-2 bg-ivory border-t border-line">
-                      <div className="text-[11px] font-bold text-ink truncate">{tpl.name}</div>
-                      <div className="text-[9px] text-ink-muted truncate">
-                        {tpl.ratio.replace('/', ':')} · {tpl.subtitle}
-                      </div>
-                    </div>
-                  </button>
-                );
-              })}
+          <div className="flex flex-col gap-2.5">
+            <button
+              type="button"
+              onClick={onOpenTemplateGallery}
+              className="w-full h-9 rounded-lg bg-cta-bg hover:bg-cta-hover text-cta-fg text-[11px] font-semibold flex items-center justify-center gap-1.5 cursor-pointer transition-colors"
+            >
+              <LayoutTemplate className="w-3.5 h-3.5" />
+              <span>تصفح المعرض الكامل ({STUDIO_TEMPLATES.length})</span>
+            </button>
+
+            {/* Search */}
+            <div className="relative">
+              <Search className="w-3.5 h-3.5 text-ink-muted absolute right-2.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+              <input
+                type="search"
+                value={tplQuery}
+                onChange={(e) => setTplQuery(e.target.value)}
+                placeholder="ابحث عن قالب أو فئة..."
+                dir="rtl"
+                className="ds-input w-full h-8 pr-8 pl-2.5 text-[11px]"
+              />
             </div>
+
+            {/* Mode Switcher */}
+            <div className="grid grid-cols-3 gap-1 p-0.5 bg-canvas rounded-lg border border-line">
+              {(
+                [
+                  { id: 'all', label: `الكل (${STUDIO_TEMPLATES.length})` },
+                  { id: 'favorites', label: `المفضلة (${favoriteTemplateIds.length})` },
+                  { id: 'recent', label: `الأخيرة (${recentTemplateIds.length})` },
+                ] as const
+              ).map((m) => (
+                <button
+                  key={m.id}
+                  type="button"
+                  onClick={() => setTplMode(m.id)}
+                  className={`h-7 rounded-md text-[10px] font-semibold cursor-pointer whitespace-nowrap transition-colors ${
+                    tplMode === m.id ? 'bg-cta-bg text-cta-fg' : 'text-ink-2 hover:text-ink'
+                  }`}
+                >
+                  {m.id === 'recent' ? (
+                    <span className="inline-flex items-center gap-0.5">
+                      <Clock className="w-2.5 h-2.5" />
+                      {m.label}
+                    </span>
+                  ) : (
+                    m.label
+                  )}
+                </button>
+              ))}
+            </div>
+
+            {/* Category dropdown (all 25 categories) */}
+            <select
+              aria-label="تصفية حسب الفئة"
+              value={tplCategory}
+              onChange={(e) => setTplCategory(e.target.value as 'all' | TemplateCategory)}
+              className="ds-input w-full h-8 px-2.5 text-[11px] font-medium cursor-pointer"
+              dir="rtl"
+            >
+              <option value="all">جميع الفئات (25)</option>
+              {TEMPLATE_CATEGORIES.map((cat) => (
+                <option key={cat.id} value={cat.id}>
+                  {cat.label}
+                </option>
+              ))}
+            </select>
+
+            {/* Live Preview & Preserve Text Toggles */}
+            <div className="grid grid-cols-2 gap-1.5">
+              <button
+                type="button"
+                aria-pressed={livePreviewTemplates}
+                onClick={onToggleLivePreviewTemplates}
+                className={`h-7 px-2 rounded-lg border text-[10px] font-semibold cursor-pointer flex items-center justify-center gap-1 whitespace-nowrap ${
+                  livePreviewTemplates
+                    ? 'bg-canvas text-brass-text border-brass/70'
+                    : 'bg-canvas text-ink-muted border-line hover:border-brass/50'
+                }`}
+              >
+                <Sparkles className="w-3 h-3 shrink-0" />
+                <span>معاينة برسالتي</span>
+              </button>
+              <button
+                type="button"
+                aria-pressed={preserveTemplateText}
+                onClick={onTogglePreserveTemplateText}
+                className={`h-7 px-2 rounded-lg border text-[10px] font-semibold cursor-pointer whitespace-nowrap ${
+                  preserveTemplateText
+                    ? 'bg-canvas text-brass-text border-brass/70'
+                    : 'bg-canvas text-ink-muted border-line hover:border-brass/50'
+                }`}
+              >
+                حفظ نصّي: {preserveTemplateText ? 'نعم' : 'لا'}
+              </button>
+            </div>
+
+            {/* Filtered Grid */}
+            {filteredTemplates.length === 0 ? (
+              <div className="py-6 text-center text-[11px] text-ink-muted border border-dashed border-line rounded-xl flex flex-col items-center gap-1.5">
+                <span>لا توجد قوالب مطابقة لبحثك.</span>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setTplQuery('');
+                    setTplMode('all');
+                    setTplCategory('all');
+                  }}
+                  className="text-brass-text font-semibold underline cursor-pointer"
+                >
+                  عرض جميع القوالب
+                </button>
+              </div>
+            ) : (
+              <div className="grid grid-cols-2 gap-2">
+                {filteredTemplates.slice(0, 24).map((tpl) => {
+                  const isFav = favTemplateSet.has(tpl.id);
+                  return (
+                    <div
+                      key={tpl.id}
+                      className="group rounded-xl overflow-hidden border border-line hover:border-brass transition-colors bg-canvas flex flex-col"
+                    >
+                      <div className="relative h-28 w-full overflow-hidden">
+                        <button
+                          type="button"
+                          onClick={() => onApplyTemplate(tpl)}
+                          aria-label={`تطبيق قالب ${tpl.name}`}
+                          className="absolute inset-0 w-full h-full cursor-pointer"
+                        >
+                          <StudioTemplatePreview
+                            template={tpl}
+                            previewText={
+                              livePreviewTemplates && hasUserPreviewText
+                                ? currentMessageText
+                                : undefined
+                            }
+                            fitMode="cover-frame"
+                          />
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => onToggleFavoriteTemplate(tpl.id)}
+                          aria-label={isFav ? 'إزالة من المفضلة' : 'إضافة للمفضلة'}
+                          aria-pressed={isFav}
+                          className={`absolute top-1.5 left-1.5 w-6 h-6 rounded-full border flex items-center justify-center cursor-pointer backdrop-blur-xs shadow-xs ${
+                            isFav
+                              ? 'bg-[#FCFBF8] border-[#A58A5D] text-[#8B6B3E]'
+                              : 'bg-[#1B1917]/72 border-[#FCFBF8]/35 text-[#FCFBF8]'
+                          }`}
+                        >
+                          <Heart className="w-3 h-3" fill={isFav ? 'currentColor' : 'none'} />
+                        </button>
+                        <span className="pointer-events-none absolute top-1.5 right-1.5 px-1 py-0.5 rounded bg-[#1B1917]/78 text-[#FCFBF8] text-[8px] font-bold tabular-nums">
+                          {tpl.ratio.replace('/', ':')}
+                        </span>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => onApplyTemplate(tpl)}
+                        className="p-2 bg-ivory border-t border-line text-right cursor-pointer"
+                      >
+                        <div className="text-[10px] font-bold text-ink truncate">
+                          {tpl.name}
+                        </div>
+                        <div className="text-[9px] text-ink-muted truncate">
+                          {getTemplateCategoryLabel(tpl.category)}
+                        </div>
+                      </button>
+                    </div>
+                  );
+                })}
+              </div>
+            )}
+
+            {filteredTemplates.length > 24 && (
+              <button
+                type="button"
+                onClick={onOpenTemplateGallery}
+                className="w-full py-2 rounded-lg bg-canvas border border-line hover:border-brass/60 text-[11px] font-semibold text-brass-text cursor-pointer"
+              >
+                عرض الكل ({filteredTemplates.length} قالب)
+              </button>
+            )}
           </div>
         )}
 
