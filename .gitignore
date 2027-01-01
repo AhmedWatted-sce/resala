@@ -3,4 +3,5 @@ dist/
 dev-dist/
 .env
 .env.local
+.data/
 .DS_Store

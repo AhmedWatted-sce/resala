@@ -15,9 +15,11 @@ import {
   ToastContainer,
   ToastItem,
 } from './components/Modals';
+import { LettersHubMode, LettersHubView } from './components/LettersHubView';
 import { Navigation } from './components/Navigation';
 import { HelpModal, ProfileModal } from './components/NavigationModals';
 import { SettingsModal } from './components/SettingsModal';
+import { SharedLetterRecipientView } from './components/SharedLetterRecipientView';
 import { StudioView } from './components/StudioView';
 import { useAppStorage } from './hooks/useAppStorage';
 import { useOnlineStatus } from './hooks/useOnlineStatus';
@@ -26,6 +28,7 @@ import { useSidebarState } from './hooks/useSidebarState';
 import { useTheme } from './hooks/useTheme';
 import { ActiveTab, QuoteItem, StudioRemixPayload } from './types';
 import { getDueScheduledReminders } from './utils/favoritesEngine';
+import { isFutureCapsuleReady, parseShareTokenFromLocation } from './utils/lettersEngine';
 import { downloadImageUrl, resolveAssetPath } from './utils/media';
 
 export function App() {
@@ -46,6 +49,13 @@ export function App() {
   const [studioRemix, setStudioRemix] = useState<StudioRemixPayload | null>(null);
   const [journalPinUnlocked, setJournalPinUnlocked] = useState(false);
   const [pendingFavoriteOpenId, setPendingFavoriteOpenId] = useState<string | null>(null);
+  const [lettersHubMode, setLettersHubMode] = useState<LettersHubMode>('future');
+  const [replyRecipientName, setReplyRecipientName] = useState<string | undefined>(undefined);
+  const [routeShareToken, setRouteShareToken] = useState<string | null>(() =>
+    parseShareTokenFromLocation(window.location.pathname, window.location.search)
+  );
+  const [previewShareToken, setPreviewShareToken] = useState<string | null>(null);
+  const firedCapsuleIdsRef = useRef<Set<string>>(new Set());
 
   const storage = useAppStorage();
   const isOnline = useOnlineStatus();
@@ -172,6 +182,65 @@ export function App() {
     };
   }, [storage.scheduledReminders, storage.markScheduledReminderFired, showToast]);
 
+  // Listen to browser navigation for /l/:token shared letter links
+  useEffect(() => {
+    const syncRoute = () => {
+      setRouteShareToken(
+        parseShareTokenFromLocation(window.location.pathname, window.location.search)
+      );
+    };
+    window.addEventListener('popstate', syncRoute);
+    return () => window.removeEventListener('popstate', syncRoute);
+  }, []);
+
+  // Scheduled reminders for "رسائلي للمستقبل" when opening date arrives
+  useEffect(() => {
+    const checkDueCapsules = () => {
+      const now = new Date();
+      storage.timeCapsules.forEach((cap) => {
+        if (
+          cap.reminderEnabled === false ||
+          cap.openedAt ||
+          cap.reminderNotifiedAt ||
+          firedCapsuleIdsRef.current.has(cap.id)
+        ) {
+          return;
+        }
+        if (isFutureCapsuleReady(cap, now)) {
+          firedCapsuleIdsRef.current.add(cap.id);
+          storage.markCapsuleReminderNotified(cap.id);
+          if ('Notification' in window && Notification.permission === 'granted') {
+            try {
+              const notif = new Notification(`رسالة من الماضي: ${cap.title}`, {
+                body: 'حان موعد فتح رسالتك إلى نفسك المستقبلية',
+                icon: resolveAssetPath('images/icon.png'),
+              });
+              notif.onclick = () => {
+                window.focus();
+                setLettersHubMode('future');
+                setActiveTab('capsules');
+              };
+            } catch {
+              // ignore restricted notification environments
+            }
+          }
+          showToast(`رسالتك «${cap.title}» جاهزة للفتح الآن`, {
+            actionLabel: 'فتح الظرف',
+            onAction: () => {
+              setLettersHubMode('future');
+              setActiveTab('capsules');
+            },
+            durationMs: 7000,
+          });
+        }
+      });
+    };
+
+    checkDueCapsules();
+    const id = window.setInterval(checkDueCapsules, 30000);
+    return () => window.clearInterval(id);
+  }, [storage.timeCapsules, storage.markCapsuleReminderNotified, showToast]);
+
   const handleToggleLike = (quoteId: string) => {
     const added = storage.toggleLike(quoteId);
     if (added) showToast('تم الحفظ في مفضلاتي');
@@ -226,6 +295,37 @@ export function App() {
       author: quote.author,
     });
   };
+
+  const activeRecipientToken = previewShareToken || routeShareToken;
+
+  if (activeRecipientToken) {
+    return (
+      <div className="min-h-[100dvh] bg-stationery text-ink">
+        <SharedLetterRecipientView
+          shareToken={activeRecipientToken}
+          isPreviewFromSender={Boolean(previewShareToken)}
+          onWriteLetter={(replyTo) => {
+            setPreviewShareToken(null);
+            setRouteShareToken(null);
+            if (window.location.pathname.startsWith('/l/')) {
+              window.history.replaceState({}, '', '/');
+            }
+            setReplyRecipientName(replyTo);
+            setLettersHubMode('send');
+            setActiveTab('capsules');
+          }}
+          onGoHome={() => {
+            setPreviewShareToken(null);
+            setRouteShareToken(null);
+            if (window.location.pathname.startsWith('/l/')) {
+              window.history.replaceState({}, '', '/');
+            }
+          }}
+        />
+        <ToastContainer toasts={toasts} onDismiss={dismissToast} />
+      </div>
+    );
+  }
 
   return (
     <div className="min-h-[100dvh] bg-stationery text-ink">
@@ -375,9 +475,9 @@ export function App() {
           />
         )}
 
-        {(activeTab === 'journal' || activeTab === 'capsules') && (
+        {activeTab === 'journal' && (
           <JournalView
-            initialSubTab={activeTab === 'capsules' ? 'capsules' : 'entries'}
+            initialSubTab="entries"
             streakCount={storage.streakCount}
             likedIds={storage.likedIds}
             seenQuoteIds={storage.seenQuoteIds}
@@ -401,9 +501,31 @@ export function App() {
             onHideMemory={storage.hideMemoryFromOnThisDay}
             onRestoreHiddenMemories={storage.restoreHiddenMemories}
             onAddCapsule={storage.addTimeCapsule}
+            onUpdateCapsule={storage.updateTimeCapsule}
             onOpenCapsule={storage.markCapsuleOpened}
             onDeleteCapsule={storage.deleteTimeCapsule}
+            signature={storage.signature}
             onExportBackup={storage.exportBackupPayload}
+            onToast={showToast}
+          />
+        )}
+
+        {activeTab === 'capsules' && (
+          <LettersHubView
+            initialMode={lettersHubMode}
+            initialRecipientName={replyRecipientName}
+            onConsumeInitialRecipient={() => setReplyRecipientName(undefined)}
+            signature={storage.signature}
+            timeCapsules={storage.timeCapsules}
+            onAddCapsule={storage.addTimeCapsule}
+            onUpdateCapsule={storage.updateTimeCapsule}
+            onOpenCapsule={storage.markCapsuleOpened}
+            onDeleteCapsule={storage.deleteTimeCapsule}
+            sentLetters={storage.sentLetters}
+            onAddSentLetter={storage.addSentLetter}
+            onUpdateSentLetter={storage.updateSentLetterRecord}
+            onRemoveSentLetter={storage.removeSentLetter}
+            onPreviewSharedToken={(tok) => setPreviewShareToken(tok)}
             onToast={showToast}
           />
         )}

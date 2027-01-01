@@ -14,6 +14,7 @@ import {
   ReminderSchedulePreset,
   SavedFolder,
   ScheduledMessageReminder,
+  SentLetterRecord,
   StudioDraft,
   TimeCapsule,
   UndoFavoritesSnapshot,
@@ -154,6 +155,8 @@ export function useAppStorage() {
 
   const [timeCapsules, setTimeCapsules] = useState<TimeCapsule[]>([]);
 
+  const [sentLetters, setSentLetters] = useState<SentLetterRecord[]>([]);
+
   const [signature, setSignature] = useState<string>(() => {
     return localStorage.getItem('userSignatureName') || '';
   });
@@ -195,14 +198,21 @@ export function useAppStorage() {
   useEffect(() => {
     let active = true;
     (async () => {
-      const [idbCreations, idbDrafts, idbJournal, idbTrashedJournal, idbCapsules] =
-        await Promise.all([
-          idbGet<CustomCreation[]>('customCreations'),
-          idbGet<StudioDraft[]>('drafts'),
-          idbGet<JournalEntry[]>('journalEntries'),
-          idbGet<JournalEntry[]>('trashedJournalEntries'),
-          idbGet<TimeCapsule[]>('timeCapsules'),
-        ]);
+      const [
+        idbCreations,
+        idbDrafts,
+        idbJournal,
+        idbTrashedJournal,
+        idbCapsules,
+        idbSentLetters,
+      ] = await Promise.all([
+        idbGet<CustomCreation[]>('customCreations'),
+        idbGet<StudioDraft[]>('drafts'),
+        idbGet<JournalEntry[]>('journalEntries'),
+        idbGet<JournalEntry[]>('trashedJournalEntries'),
+        idbGet<TimeCapsule[]>('timeCapsules'),
+        idbGet<SentLetterRecord[]>('sentLetters'),
+      ]);
       if (!active) return;
 
       if (idbCreations && Array.isArray(idbCreations)) {
@@ -225,6 +235,9 @@ export function useAppStorage() {
       }
       if (idbCapsules && Array.isArray(idbCapsules)) {
         setTimeCapsules(idbCapsules);
+      }
+      if (idbSentLetters && Array.isArray(idbSentLetters)) {
+        setSentLetters(idbSentLetters);
       }
       skipFirstIdbPersist.current = false;
       setHydratedIdb(true);
@@ -387,6 +400,11 @@ export function useAppStorage() {
     if (!hydratedIdb || skipFirstIdbPersist.current) return;
     void idbSet('timeCapsules', timeCapsules);
   }, [timeCapsules, hydratedIdb]);
+
+  useEffect(() => {
+    if (!hydratedIdb || skipFirstIdbPersist.current) return;
+    void idbSet('sentLetters', sentLetters);
+  }, [sentLetters, hydratedIdb]);
 
   // Compatibility map for quick quote-linked reflection lookups in FeedView
   const reflections = useMemo<Record<string, ReflectionNote>>(() => {
@@ -1000,6 +1018,13 @@ export function useAppStorage() {
     []
   );
 
+  const updateTimeCapsule = useCallback(
+    (id: string, patch: Partial<Omit<TimeCapsule, 'id' | 'createdAt'>>) => {
+      setTimeCapsules((prev) => prev.map((c) => (c.id === id ? { ...c, ...patch } : c)));
+    },
+    []
+  );
+
   const markCapsuleOpened = useCallback((id: string) => {
     const now = new Date().toISOString();
     setTimeCapsules((prev) =>
@@ -1007,8 +1032,33 @@ export function useAppStorage() {
     );
   }, []);
 
+  const markCapsuleReminderNotified = useCallback((id: string) => {
+    const now = new Date().toISOString();
+    setTimeCapsules((prev) =>
+      prev.map((c) => (c.id === id && !c.reminderNotifiedAt ? { ...c, reminderNotifiedAt: now } : c))
+    );
+  }, []);
+
   const deleteTimeCapsule = useCallback((id: string) => {
     setTimeCapsules((prev) => prev.filter((c) => c.id !== id));
+  }, []);
+
+  // Sent Digital Letters (creator capability metadata for server-hosted shared links)
+  const addSentLetter = useCallback((record: SentLetterRecord) => {
+    setSentLetters((prev) => [record, ...prev.filter((l) => l.shareToken !== record.shareToken)]);
+  }, []);
+
+  const updateSentLetterRecord = useCallback(
+    (shareToken: string, patch: Partial<SentLetterRecord>) => {
+      setSentLetters((prev) =>
+        prev.map((l) => (l.shareToken === shareToken ? { ...l, ...patch } : l))
+      );
+    },
+    []
+  );
+
+  const removeSentLetter = useCallback((shareToken: string) => {
+    setSentLetters((prev) => prev.filter((l) => l.shareToken !== shareToken));
   }, []);
 
   // Creations & Drafts (expanded capacity in IndexedDB)
@@ -1106,7 +1156,7 @@ export function useAppStorage() {
   // Full JSON backup export/import
   const exportBackupPayload = useCallback((): AppBackupPayload => {
     return {
-      version: 4,
+      version: 5,
       exportedAt: new Date().toISOString(),
       likedIds,
       folderAssignments,
@@ -1129,6 +1179,7 @@ export function useAppStorage() {
       scheduledMessageReminders: scheduledReminders,
       trashedJournalEntries,
       hiddenMemoryIds,
+      sentLetters,
     };
   }, [
     likedIds,
@@ -1152,6 +1203,7 @@ export function useAppStorage() {
     scheduledReminders,
     trashedJournalEntries,
     hiddenMemoryIds,
+    sentLetters,
   ]);
 
   const importBackupPayload = useCallback((data: Partial<AppBackupPayload>): boolean => {
@@ -1172,6 +1224,7 @@ export function useAppStorage() {
       }
       if (Array.isArray(data.hiddenMemoryIds)) setHiddenMemoryIds(data.hiddenMemoryIds);
       if (Array.isArray(data.timeCapsules)) setTimeCapsules(data.timeCapsules);
+      if (Array.isArray(data.sentLetters)) setSentLetters(data.sentLetters);
       if (Array.isArray(data.reminderRules)) setReminderRules(data.reminderRules);
       if (typeof data.signature === 'string') setSignature(data.signature);
       if (Array.isArray(data.visitedDays)) setVisitedDays(data.visitedDays);
@@ -1253,8 +1306,14 @@ export function useAppStorage() {
     restoreHiddenMemories,
     timeCapsules,
     addTimeCapsule,
+    updateTimeCapsule,
     markCapsuleOpened,
+    markCapsuleReminderNotified,
     deleteTimeCapsule,
+    sentLetters,
+    addSentLetter,
+    updateSentLetterRecord,
+    removeSentLetter,
     drafts,
     saveDraft,
     deleteDraft,

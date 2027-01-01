@@ -10,11 +10,9 @@ import {
   EyeOff,
   FileText,
   History,
-  ImagePlus,
   LayoutList,
   Lock,
   Mail,
-  MailOpen,
   Pencil,
   Plus,
   RotateCcw,
@@ -52,9 +50,9 @@ import {
   sanitizeJournalHtml,
   triggerTextFileDownload,
 } from '../utils/journalEngine';
-import { compressImageFile, downloadJsonFile } from '../utils/media';
+import { downloadJsonFile } from '../utils/media';
 import { hasJournalPin, verifyJournalPin } from '../utils/pinLock';
-import { daysUntilUnlock, isCapsuleUnlocked } from '../utils/quoteEngine';
+import { FutureLettersView } from './FutureLettersView';
 import { JournalComposerModal } from './JournalComposerModal';
 import { JournalSecurityModal } from './JournalSecurityModal';
 import { JournalStatsPanel } from './JournalStatsPanel';
@@ -83,9 +81,11 @@ interface JournalViewProps {
   onToggleFavoriteEntry: (id: string) => boolean;
   onHideMemory: (entryId: string) => void;
   onRestoreHiddenMemories: () => void;
-  onAddCapsule: (input: Omit<TimeCapsule, 'id' | 'createdAt'>) => void;
+  onAddCapsule: (input: Omit<TimeCapsule, 'id' | 'createdAt'>) => TimeCapsule;
+  onUpdateCapsule: (id: string, patch: Partial<Omit<TimeCapsule, 'id' | 'createdAt'>>) => void;
   onOpenCapsule: (id: string) => void;
   onDeleteCapsule: (id: string) => void;
+  signature: string;
   onExportBackup: () => AppBackupPayload;
   initialSubTab?: 'entries' | 'calendar' | 'capsules' | 'stats' | 'trash';
   onToast: (
@@ -95,12 +95,6 @@ interface JournalViewProps {
 }
 
 const WEEKDAY_HEADERS = ['ح', 'ن', 'ث', 'ر', 'خ', 'ج', 'س'];
-
-function addDaysKey(days: number): string {
-  const d = new Date();
-  d.setDate(d.getDate() + days);
-  return getTodayKey(d);
-}
 
 export const JournalView: React.FC<JournalViewProps> = ({
   streakCount,
@@ -126,8 +120,10 @@ export const JournalView: React.FC<JournalViewProps> = ({
   onHideMemory,
   onRestoreHiddenMemories,
   onAddCapsule,
+  onUpdateCapsule,
   onOpenCapsule,
   onDeleteCapsule,
+  signature,
   onExportBackup,
   initialSubTab = 'entries',
   onToast,
@@ -178,14 +174,6 @@ export const JournalView: React.FC<JournalViewProps> = ({
     return new Date(now.getFullYear(), now.getMonth(), 1);
   });
   const [selectedDayKey, setSelectedDayKey] = useState<string>(() => getTodayKey());
-
-  // Time capsule state
-  const [capsuleComposerOpen, setCapsuleComposerOpen] = useState(false);
-  const [capsuleTitle, setCapsuleTitle] = useState('');
-  const [capsuleBody, setCapsuleBody] = useState('');
-  const [capsuleDate, setCapsuleDate] = useState(() => addDaysKey(30));
-  const [capsuleMedia, setCapsuleMedia] = useState<string | undefined>(undefined);
-  const [viewingCapsule, setViewingCapsule] = useState<TimeCapsule | null>(null);
 
   // Keep subTab synced if parent route changes between journal & capsules
   useEffect(() => {
@@ -465,38 +453,6 @@ export const JournalView: React.FC<JournalViewProps> = ({
         setExportingPdf(false);
       }
     }
-  };
-
-  const handleCapsulePhotoUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    if (!file) return;
-    try {
-      const compressed = await compressImageFile(file, 1080, 0.8);
-      setCapsuleMedia(compressed);
-    } catch {
-      onToast('تعذر إرفاق الصورة');
-    }
-    e.target.value = '';
-  };
-
-  const handleSaveCapsule = (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!capsuleBody.trim()) {
-      onToast('اكتب رسالتك للمستقبل أولاً');
-      return;
-    }
-    onAddCapsule({
-      title: capsuleTitle.trim() || 'رسالة إلى نفسي',
-      body: capsuleBody.trim(),
-      mediaDataUrl: capsuleMedia,
-      unlockAt: capsuleDate,
-    });
-    setCapsuleTitle('');
-    setCapsuleBody('');
-    setCapsuleMedia(undefined);
-    setCapsuleDate(addDaysKey(30));
-    setCapsuleComposerOpen(false);
-    onToast('أُغلقت الرسالة وحُفظت حتى موعدها');
   };
 
   const hasActiveFilters = Boolean(
@@ -1366,102 +1322,17 @@ export const JournalView: React.FC<JournalViewProps> = ({
         />
       )}
 
-      {/* TAB: TIME CAPSULES (Preserved) */}
+      {/* TAB: TIME CAPSULES (Upgraded via FutureLettersView) */}
       {subTab === 'capsules' && (
-        <div className="flex flex-col gap-5">
-          <div className="flex items-center justify-between bg-ivory border border-line rounded-2xl p-4 sm:p-5 gap-3">
-            <div>
-              <h2 className="font-display text-xl font-bold text-ink">
-                رسالة إلى نفسي المستقبلية
-              </h2>
-              <p className="text-xs text-ink-soft mt-0.5">
-                اكتب اليوم ما تريد قراءته لاحقاً؛ تبقى الرسالة مختومة حتى يحين موعدها.
-              </p>
-            </div>
-            <button
-              type="button"
-              onClick={() => setCapsuleComposerOpen(true)}
-              className="shrink-0 flex items-center gap-1.5 px-4 py-2.5 rounded-lg bg-cta-bg text-cta-fg text-xs font-semibold min-h-[40px] cursor-pointer"
-            >
-              <Mail className="w-4 h-4 text-brass-light" />
-              <span>رسالة جديدة</span>
-            </button>
-          </div>
-
-          {timeCapsules.length === 0 ? (
-            <div className="py-12 text-center text-ink-muted">
-              <Mail className="w-8 h-8 mx-auto mb-3 text-brass/60" strokeWidth={1.5} />
-              <p className="text-sm font-semibold text-ink mb-1">لا توجد رسائل مختومة بعد</p>
-              <p className="text-xs">جرّب كتابة رسالة قصيرة لتقرأها بعد شهر أو سنة</p>
-            </div>
-          ) : (
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-              {timeCapsules.map((cap) => {
-                const unlocked = isCapsuleUnlocked(cap, todayKey);
-                const remaining = daysUntilUnlock(cap.unlockAt, todayKey);
-                return (
-                  <div
-                    key={cap.id}
-                    className={`rounded-2xl p-5 border flex flex-col gap-3 ${
-                      unlocked
-                        ? 'bg-ivory border-brass/50 print-elevation'
-                        : 'bg-linen/75 border-line'
-                    }`}
-                  >
-                    <div className="flex items-start justify-between gap-2">
-                      <div className="flex items-center gap-2.5">
-                        <span
-                          className={`w-10 h-10 rounded-xl flex items-center justify-center shrink-0 ${
-                            unlocked
-                              ? 'bg-cta-bg text-cta-fg'
-                              : 'bg-ivory text-brass-text border border-brass/30'
-                          }`}
-                        >
-                          {unlocked ? <MailOpen className="w-4 h-4" /> : <Lock className="w-4 h-4" />}
-                        </span>
-                        <div>
-                          <div className="text-sm font-bold text-ink">{cap.title}</div>
-                          <div className="text-[11px] text-ink-soft tabular-nums">
-                            موعد الفتح: {cap.unlockAt}
-                          </div>
-                        </div>
-                      </div>
-
-                      <button
-                        type="button"
-                        onClick={() => {
-                          onDeleteCapsule(cap.id);
-                          onToast('تم حذف الرسالة');
-                        }}
-                        aria-label="حذف الرسالة"
-                        className="w-8 h-8 rounded-lg hover:bg-crimson/10 text-ink-muted hover:text-crimson flex items-center justify-center cursor-pointer"
-                      >
-                        <Trash2 className="w-3.5 h-3.5" />
-                      </button>
-                    </div>
-
-                    {unlocked ? (
-                      <button
-                        type="button"
-                        onClick={() => {
-                          onOpenCapsule(cap.id);
-                          setViewingCapsule(cap);
-                        }}
-                        className="w-full py-2.5 rounded-lg bg-cta-bg text-cta-fg text-xs font-semibold min-h-[40px] cursor-pointer"
-                      >
-                        افتح الرسالة الآن
-                      </button>
-                    ) : (
-                      <div className="py-2 px-3 rounded-lg bg-ivory/70 text-xs text-ink-soft text-center tabular-nums">
-                        مختومة — متبقٍ {remaining} {remaining === 1 ? 'يوم' : 'أيام'} على فتحها
-                      </div>
-                    )}
-                  </div>
-                );
-              })}
-            </div>
-          )}
-        </div>
+        <FutureLettersView
+          timeCapsules={timeCapsules}
+          signature={signature}
+          onAddCapsule={onAddCapsule}
+          onUpdateCapsule={onUpdateCapsule}
+          onOpenCapsule={onOpenCapsule}
+          onDeleteCapsule={onDeleteCapsule}
+          onToast={onToast}
+        />
       )}
 
       {/* TAB: RECYCLE BIN (سلة المحذوفات) */}
@@ -1771,151 +1642,6 @@ export const JournalView: React.FC<JournalViewProps> = ({
             alt="معاينة الصورة المرفقة"
             className="max-w-full max-h-[88dvh] rounded-2xl border border-line shadow-2xl object-contain"
           />
-        </div>
-      )}
-
-      {/* Time Capsule Composer Modal (Preserved) */}
-      {capsuleComposerOpen && (
-        <div
-          className="fixed inset-0 z-50 bg-scrim backdrop-blur-[1px] flex items-end sm:items-center justify-center sm:p-4"
-          onClick={(e) => {
-            if (e.target === e.currentTarget) setCapsuleComposerOpen(false);
-          }}
-        >
-          <form
-            onSubmit={handleSaveCapsule}
-            className="bg-ivory border border-line rounded-t-2xl sm:rounded-2xl p-5 sm:p-6 w-full max-w-lg pb-safe sm:pb-6 shadow-[var(--shadow-dialog)] flex flex-col gap-3.5"
-          >
-            <div className="flex items-center justify-between">
-              <h3 className="font-display text-2xl font-bold text-ink">رسالة إلى نفسي</h3>
-              <button
-                type="button"
-                onClick={() => setCapsuleComposerOpen(false)}
-                aria-label="إغلاق"
-                className="w-9 h-9 rounded-lg hover:bg-canvas text-ink-2 flex items-center justify-center cursor-pointer"
-              >
-                <X className="w-4 h-4" />
-              </button>
-            </div>
-
-            <input
-              type="text"
-              value={capsuleTitle}
-              onChange={(e) => setCapsuleTitle(e.target.value)}
-              placeholder="عنوان الرسالة (مثلاً: تذكير بعد عام)"
-              className="bg-canvas border border-line focus:border-brass focus:shadow-[0_0_0_3px_color-mix(in_srgb,var(--brass)_14%,transparent)] rounded-lg px-3.5 py-2.5 text-sm text-ink outline-none"
-            />
-
-            <textarea
-              rows={4}
-              value={capsuleBody}
-              onChange={(e) => setCapsuleBody(e.target.value)}
-              placeholder="اكتب لنفسك المستقبلية ما تود أن تقرأه حين يفتح الظرف..."
-              className="w-full bg-canvas border border-line focus:border-brass focus:shadow-[0_0_0_3px_color-mix(in_srgb,var(--brass)_14%,transparent)] rounded-xl p-3.5 text-sm text-ink outline-none resize-none"
-            />
-
-            <div className="flex flex-col gap-2">
-              <span className="text-xs font-semibold text-ink-2">موعد فتح الرسالة</span>
-              <div className="grid grid-cols-4 gap-1.5">
-                {[
-                  { label: 'أسبوع', days: 7 },
-                  { label: 'شهر', days: 30 },
-                  { label: '3 أشهر', days: 90 },
-                  { label: 'سنة', days: 365 },
-                ].map((preset) => {
-                  const val = addDaysKey(preset.days);
-                  return (
-                    <button
-                      key={preset.days}
-                      type="button"
-                      onClick={() => setCapsuleDate(val)}
-                      className={`py-2 rounded-lg text-xs font-medium border cursor-pointer ${
-                        capsuleDate === val
-                          ? 'bg-cta-bg border-cta-bg text-cta-fg'
-                          : 'bg-canvas border-line text-ink-2'
-                      }`}
-                    >
-                      {preset.label}
-                    </button>
-                  );
-                })}
-              </div>
-              <input
-                type="date"
-                min={addDaysKey(1)}
-                value={capsuleDate}
-                onChange={(e) => setCapsuleDate(e.target.value)}
-                className="bg-canvas border border-line rounded-lg px-3 py-2 text-xs text-ink tabular-nums outline-none"
-              />
-            </div>
-
-            <div className="flex items-center gap-3">
-              <label className="flex items-center gap-1.5 px-3 py-2 rounded-lg border border-dashed border-brass/50 text-xs text-brass-text cursor-pointer">
-                <ImagePlus className="w-4 h-4" />
-                <span>{capsuleMedia ? 'تغيير الصورة' : 'إرفاق صورة'}</span>
-                <input
-                  type="file"
-                  accept="image/*"
-                  onChange={handleCapsulePhotoUpload}
-                  className="hidden"
-                />
-              </label>
-              {capsuleMedia && (
-                <button
-                  type="button"
-                  onClick={() => setCapsuleMedia(undefined)}
-                  className="text-xs text-crimson cursor-pointer"
-                >
-                  إزالة
-                </button>
-              )}
-            </div>
-
-            <button
-              type="submit"
-              className="w-full min-h-[44px] py-2.5 rounded-lg bg-cta-bg text-cta-fg font-semibold text-sm cursor-pointer"
-            >
-              إغلاق الظرف وحفظه
-            </button>
-          </form>
-        </div>
-      )}
-
-      {/* Unlocked Capsule Reader Modal (Preserved) */}
-      {viewingCapsule && (
-        <div
-          className="fixed inset-0 z-50 bg-scrim backdrop-blur-[1px] flex items-center justify-center p-4"
-          onClick={(e) => {
-            if (e.target === e.currentTarget) setViewingCapsule(null);
-          }}
-        >
-          <div className="bg-ivory border border-brass/35 rounded-2xl p-6 w-full max-w-md relative shadow-[var(--shadow-dialog)]">
-            <button
-              type="button"
-              onClick={() => setViewingCapsule(null)}
-              aria-label="إغلاق"
-              className="absolute top-4 left-4 w-9 h-9 rounded-lg hover:bg-canvas text-ink-2 flex items-center justify-center cursor-pointer"
-            >
-              <X className="w-4 h-4" />
-            </button>
-            <div className="text-xs text-brass-text font-semibold mb-1">رسالة من الماضي</div>
-            <h3 className="font-display text-2xl font-bold text-ink mb-4">
-              {viewingCapsule.title}
-            </h3>
-            {viewingCapsule.mediaDataUrl && (
-              <img
-                src={viewingCapsule.mediaDataUrl}
-                alt={viewingCapsule.title}
-                className="w-full max-h-56 object-cover rounded-xl mb-4 border border-line"
-              />
-            )}
-            <p className="text-sm text-ink-hover leading-[1.9] whitespace-pre-wrap mb-5">
-              {viewingCapsule.body}
-            </p>
-            <div className="text-[11px] text-ink-muted pt-3 border-t border-line tabular-nums">
-              كُتبت بتاريخ {viewingCapsule.createdAt.slice(0, 10)}
-            </div>
-          </div>
         </div>
       )}
     </section>

@@ -168,14 +168,128 @@ export interface JournalDraft {
 
 export type JournalExportFormat = 'pdf' | 'json' | 'markdown' | 'txt';
 
+export type EnvelopeDesignId =
+  | 'ivory-brass'
+  | 'obsidian-gold'
+  | 'olive-botanical'
+  | 'midnight-star'
+  | 'parchment-ink'
+  | 'rose-linen';
+
+export type LetterPaperDesignId =
+  | 'classic-framed'
+  | 'editorial-minimal'
+  | 'manuscript-ornate'
+  | 'velvet-night'
+  | 'botanical-calm';
+
+export type LetterBackgroundId =
+  | 'alabaster'
+  | 'warm-parchment'
+  | 'sage-mist'
+  | 'midnight-silk'
+  | 'rose-dawn'
+  | 'obsidian-velvet';
+
+export type LetterFontId =
+  | 'amiri'
+  | 'naskh'
+  | 'scheherazade'
+  | 'markazi'
+  | 'tajawal'
+  | 'aref-ruqaa';
+
+export type FutureOpeningOption =
+  | '1-week'
+  | '1-month'
+  | '3-months'
+  | '6-months'
+  | '1-year'
+  | 'birthday'
+  | 'graduation'
+  | 'custom';
+
 export interface TimeCapsule {
   id: string;
   title: string;
   body: string;
   mediaDataUrl?: string;
-  unlockAt: string; // YYYY-MM-DD
+  unlockAt: string; // YYYY-MM-DD or ISO datetime
   openedAt?: string;
   createdAt: string;
+  openingOption?: FutureOpeningOption;
+  envelopeDesign?: EnvelopeDesignId;
+  reminderEnabled?: boolean;
+  reminderNotifiedAt?: string;
+}
+
+export interface SentLetterRecord {
+  id: string;
+  shareToken: string;
+  manageToken: string;
+  sharePath: string;
+  recipientName: string;
+  senderName: string;
+  envelopeDesign: EnvelopeDesignId;
+  letterDesign: LetterPaperDesignId;
+  backgroundId: LetterBackgroundId;
+  fontId: LetterFontId;
+  openingAt: string | null;
+  expiresAt: string | null;
+  hasPasscode: boolean;
+  createdAt: string;
+  revokedAt?: string | null;
+  lastKnownStatus?: 'active' | 'scheduled' | 'revoked' | 'expired';
+}
+
+export interface SharedEnvelopePublic {
+  shareToken: string;
+  recipientName: string;
+  senderName: string;
+  envelopeDesign: EnvelopeDesignId;
+  openingAt: string | null;
+  expiresAt: string | null;
+  requiresPasscode: boolean;
+  isLockedByDate: boolean;
+  createdAt: string;
+}
+
+export interface SharedLetterContent {
+  recipientName: string;
+  senderName: string;
+  message: string;
+  envelopeDesign: EnvelopeDesignId;
+  letterDesign: LetterPaperDesignId;
+  backgroundId: LetterBackgroundId;
+  fontId: LetterFontId;
+  signature: string;
+  imageDataUrl: string | null;
+  openingAt: string | null;
+  expiresAt: string | null;
+  createdAt: string;
+}
+
+export type SharedLetterFetchResult =
+  | { status: 'not_found' }
+  | { status: 'revoked'; revokedAt: string }
+  | { status: 'expired'; expiresAt: string }
+  | { status: 'scheduled'; envelope: SharedEnvelopePublic }
+  | { status: 'passcode_required'; envelope: SharedEnvelopePublic }
+  | { status: 'ready'; envelope: SharedEnvelopePublic; letter: SharedLetterContent };
+
+export interface CreateSharedLetterInput {
+  recipientName: string;
+  senderName: string;
+  message: string;
+  envelopeDesign: EnvelopeDesignId;
+  letterDesign: LetterPaperDesignId;
+  backgroundId: LetterBackgroundId;
+  fontId: LetterFontId;
+  signature: string;
+  imageDataUrl?: string;
+  openingAt?: string;
+  expiresAt?: string;
+  accessCode?: string;
 }
 
 export interface ReminderRule {
@@ -388,4 +502,5 @@ export interface AppBackupPayload {
   scheduledMessageReminders?: ScheduledMessageReminder[];
   trashedJournalEntries?: JournalEntry[];
   hiddenMemoryIds?: string[];
+  sentLetters?: SentLetterRecord[];
 }
