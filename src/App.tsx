@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { WifiOff } from 'lucide-react';
 import { AppearanceModal } from './components/AppearanceModal';
 import { ExploreView } from './components/ExploreView';
@@ -25,11 +25,14 @@ import { usePWAInstall } from './hooks/usePWAInstall';
 import { useSidebarState } from './hooks/useSidebarState';
 import { useTheme } from './hooks/useTheme';
 import { ActiveTab, QuoteItem, StudioRemixPayload } from './types';
+import { getDueScheduledReminders } from './utils/favoritesEngine';
 import { downloadImageUrl, resolveAssetPath } from './utils/media';
 
 export function App() {
   const [activeTab, setActiveTab] = useState<ActiveTab>('today');
   const [toasts, setToasts] = useState<ToastItem[]>([]);
+  const toastSeqRef = useRef(0);
+  const firedReminderIdsRef = useRef<Set<string>>(new Set());
   const [profileModalOpen, setProfileModalOpen] = useState(false);
   const [appearanceModalOpen, setAppearanceModalOpen] = useState(false);
   const [helpModalOpen, setHelpModalOpen] = useState(false);
@@ -42,6 +45,7 @@ export function App() {
   const [focusQuote, setFocusQuote] = useState<QuoteItem | null>(null);
   const [studioRemix, setStudioRemix] = useState<StudioRemixPayload | null>(null);
   const [journalPinUnlocked, setJournalPinUnlocked] = useState(false);
+  const [pendingFavoriteOpenId, setPendingFavoriteOpenId] = useState<string | null>(null);
 
   const storage = useAppStorage();
   const isOnline = useOnlineStatus();
@@ -68,7 +72,8 @@ export function App() {
       message: string,
       options?: { actionLabel?: string; onAction?: () => void; durationMs?: number }
     ) => {
-      const id = Date.now() + Math.floor(Math.random() * 1000);
+      toastSeqRef.current += 1;
+      const id = Date.now() * 1000 + (toastSeqRef.current % 1000);
       setToasts((prev) => [
         ...prev,
         {
@@ -117,6 +122,55 @@ export function App() {
     }, 20000);
     return () => window.clearInterval(interval);
   }, [storage.reminderRules, showToast]);
+
+  // Scheduled "ذكّرني بهذه الرسالة" dispatcher (runs immediately + every 15s + on tab focus)
+  useEffect(() => {
+    const checkDueReminders = () => {
+      const due = getDueScheduledReminders(storage.scheduledReminders, new Date());
+      due.forEach((rem) => {
+        if (firedReminderIdsRef.current.has(rem.id)) return;
+        firedReminderIdsRef.current.add(rem.id);
+        storage.markScheduledReminderFired(rem.id);
+        const targetItemId = rem.quoteId || rem.creationId || null;
+        if ('Notification' in window && Notification.permission === 'granted') {
+          try {
+            const notif = new Notification(`تذكير: ${rem.title}`, {
+              body: rem.snippet,
+              icon: resolveAssetPath('images/icon.png'),
+            });
+            notif.onclick = () => {
+              window.focus();
+              setActiveTab('favorites');
+              if (targetItemId) setPendingFavoriteOpenId(targetItemId);
+            };
+          } catch {
+            // Safari / restricted iframe fallback to toast below
+          }
+        }
+        showToast(`تذكير: ${rem.title}`, {
+          actionLabel: targetItemId ? 'فتح الرسالة' : undefined,
+          onAction: targetItemId
+            ? () => {
+                setActiveTab('favorites');
+                setPendingFavoriteOpenId(targetItemId);
+              }
+            : undefined,
+          durationMs: 7000,
+        });
+      });
+    };
+
+    checkDueReminders();
+    const interval = window.setInterval(checkDueReminders, 15000);
+    const onVis = () => {
+      if (document.visibilityState === 'visible') checkDueReminders();
+    };
+    document.addEventListener('visibilitychange', onVis);
+    return () => {
+      window.clearInterval(interval);
+      document.removeEventListener('visibilitychange', onVis);
+    };
+  }, [storage.scheduledReminders, storage.markScheduledReminderFired, showToast]);
 
   const handleToggleLike = (quoteId: string) => {
     const added = storage.toggleLike(quoteId);
@@ -288,17 +342,29 @@ export function App() {
             customCreations={storage.customCreations}
             folders={storage.folders}
             folderAssignments={storage.folderAssignments}
+            pinnedIds={storage.pinnedIds}
+            itemTags={storage.itemTags}
+            itemMeta={storage.itemMeta}
+            scheduledReminders={storage.scheduledReminders}
+            pendingOpenItemId={pendingFavoriteOpenId}
+            onConsumePendingOpen={() => setPendingFavoriteOpenId(null)}
+            onNavigateTab={(tab) => setActiveTab(tab)}
             onCreateFolder={storage.createFolder}
+            onUpdateFolder={storage.updateFolder}
             onDeleteFolder={storage.deleteFolder}
             onOpenFolderAssign={(itemId) => setFolderAssignItemId(itemId)}
-            onRemoveLike={(id) => {
-              storage.toggleLike(id);
-              showToast('تمت الإزالة من المفضلة');
-            }}
-            onRemoveCreation={(id) => {
-              storage.removeCustomCreation(id);
-              showToast('تم حذف التصميم');
-            }}
+            onAssignItemToFolder={storage.assignItemToFolder}
+            onBulkAssignToFolder={storage.bulkAssignToFolder}
+            onTogglePin={storage.togglePinItem}
+            onAddTag={storage.addTagToItem}
+            onRemoveTag={storage.removeTagFromItem}
+            onRecordViewed={storage.recordItemViewed}
+            onReorderItems={storage.reorderLikedIds}
+            onBulkRemove={storage.bulkRemoveFavorites}
+            onRestoreSnapshot={storage.restoreFavoritesSnapshot}
+            onMergeDuplicateGroup={storage.mergeAndDeduplicateGroup}
+            onScheduleReminder={storage.scheduleMessageReminder}
+            onDeleteReminder={storage.deleteScheduledReminder}
             onShareQuote={handleShareQuote}
             onShareCreation={(creation) =>
               setShareTarget({ src: creation.dataUrl, title: creation.caption || 'تصميم خاص' })
@@ -401,6 +467,8 @@ export function App() {
         onAddReminder={storage.addReminderRule}
         onUpdateReminder={storage.updateReminderRule}
         onDeleteReminder={storage.deleteReminderRule}
+        scheduledMessageReminders={storage.scheduledReminders}
+        onDeleteScheduledMessageReminder={storage.deleteScheduledReminder}
         hiddenCount={storage.hiddenQuoteIds.length}
         seenCount={storage.seenQuoteIds.length}
         onRestoreHidden={storage.restoreHiddenQuotes}

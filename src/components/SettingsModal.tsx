@@ -22,7 +22,9 @@ import {
   QuoteCategory,
   RecommendationSettings,
   ReminderRule,
+  ScheduledMessageReminder,
 } from '../types';
+import { formatReminderArabic } from '../utils/favoritesEngine';
 import { downloadJsonFile } from '../utils/media';
 import { clearJournalPin, hasJournalPin, setJournalPin } from '../utils/pinLock';
 import { THEME_DEFINITIONS, ThemeDefinition, ThemeId } from '../utils/themes';
@@ -44,6 +46,8 @@ interface SettingsModalProps {
   onAddReminder: (label: string, time: string, category: 'الكل' | QuoteCategory) => void;
   onUpdateReminder: (id: string, patch: Partial<ReminderRule>) => void;
   onDeleteReminder: (id: string) => void;
+  scheduledMessageReminders?: ScheduledMessageReminder[];
+  onDeleteScheduledMessageReminder?: (id: string) => void;
   hiddenCount: number;
   seenCount: number;
   onRestoreHidden: () => void;
@@ -82,6 +86,8 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
   onAddReminder,
   onUpdateReminder,
   onDeleteReminder,
+  scheduledMessageReminders = [],
+  onDeleteScheduledMessageReminder,
   hiddenCount,
   seenCount,
   onRestoreHidden,
@@ -545,6 +551,42 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
               </button>
             </div>
           </form>
+
+          {scheduledMessageReminders.filter((r) => !r.dismissed).length > 0 && (
+            <div className="pt-2 border-t border-line flex flex-col gap-2">
+              <div className="text-xs font-bold text-ink">
+                تذكيرات الرسائل المحفوظة ({scheduledMessageReminders.filter((r) => !r.dismissed).length})
+              </div>
+              {scheduledMessageReminders
+                .filter((r) => !r.dismissed)
+                .map((rem) => (
+                  <div
+                    key={rem.id}
+                    className="flex items-center justify-between gap-2 p-2.5 rounded-xl bg-canvas border border-line"
+                  >
+                    <div className="min-w-0">
+                      <div className="text-xs font-semibold text-ink truncate">
+                        {rem.title}
+                      </div>
+                      <div className="text-[11px] text-ink-soft tabular-nums">
+                        {formatReminderArabic(rem.scheduledFor)}
+                        {rem.firedAt ? ' · أُرسل' : ''}
+                      </div>
+                    </div>
+                    {onDeleteScheduledMessageReminder && (
+                      <button
+                        type="button"
+                        onClick={() => onDeleteScheduledMessageReminder(rem.id)}
+                        aria-label="حذف تذكير الرسالة"
+                        className="w-8 h-8 rounded-lg hover:bg-crimson/10 text-ink-soft hover:text-crimson flex items-center justify-center cursor-pointer shrink-0"
+                      >
+                        <Trash2 className="w-3.5 h-3.5" />
+                      </button>
+                    )}
+                  </div>
+                ))}
+            </div>
+          )}
         </section>
 
         {/* Journal PIN Lock */}

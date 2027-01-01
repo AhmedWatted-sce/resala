@@ -3,6 +3,7 @@ import { getTodayKey, QUOTES_DATA } from '../data/quotes';
 import {
   AppBackupPayload,
   CustomCreation,
+  FavoriteItemMeta,
   FolderTone,
   JournalEntry,
   QuoteCategory,
@@ -10,10 +11,20 @@ import {
   RecommendationSignals,
   ReflectionNote,
   ReminderRule,
+  ReminderSchedulePreset,
   SavedFolder,
+  ScheduledMessageReminder,
   StudioDraft,
   TimeCapsule,
+  UndoFavoritesSnapshot,
 } from '../types';
+import {
+  ITEM_META_KEY,
+  ITEM_TAGS_KEY,
+  normalizeTagLabel,
+  PINNED_IDS_KEY,
+  SCHEDULED_REMINDERS_KEY,
+} from '../utils/favoritesEngine';
 import { idbGet, idbSet } from '../utils/idbStorage';
 import {
   DEFAULT_RECOMMENDATION_SETTINGS,
@@ -155,6 +166,22 @@ export function useAppStorage() {
     parseRecommendationSignals(readJson<unknown>(RECOMMENDATION_SIGNALS_KEY, null))
   );
 
+  const [pinnedIds, setPinnedIds] = useState<string[]>(() =>
+    readJson<string[]>(PINNED_IDS_KEY, [])
+  );
+
+  const [itemTags, setItemTags] = useState<Record<string, string[]>>(() =>
+    readJson<Record<string, string[]>>(ITEM_TAGS_KEY, {})
+  );
+
+  const [itemMeta, setItemMeta] = useState<Record<string, FavoriteItemMeta>>(() =>
+    readJson<Record<string, FavoriteItemMeta>>(ITEM_META_KEY, {})
+  );
+
+  const [scheduledReminders, setScheduledReminders] = useState<ScheduledMessageReminder[]>(() =>
+    readJson<ScheduledMessageReminder[]>(SCHEDULED_REMINDERS_KEY, [])
+  );
+
   const skipFirstIdbPersist = useRef(true);
 
   // Hydrate large records from IndexedDB on mount (with seamless migration from localStorage)
@@ -275,6 +302,50 @@ export function useAppStorage() {
     writeJsonSafe(RECOMMENDATION_SIGNALS_KEY, recommendationSignals);
   }, [recommendationSignals]);
 
+  useEffect(() => {
+    writeJsonSafe(PINNED_IDS_KEY, pinnedIds);
+  }, [pinnedIds]);
+
+  useEffect(() => {
+    writeJsonSafe(ITEM_TAGS_KEY, itemTags);
+  }, [itemTags]);
+
+  useEffect(() => {
+    writeJsonSafe(ITEM_META_KEY, itemMeta);
+  }, [itemMeta]);
+
+  useEffect(() => {
+    writeJsonSafe(SCHEDULED_REMINDERS_KEY, scheduledReminders);
+  }, [scheduledReminders]);
+
+  // Lazily ensure legacy saved items have deterministic savedAt timestamps so sorting works immediately
+  useEffect(() => {
+    const baseMs = Date.now();
+    setItemMeta((prev) => {
+      let changed = false;
+      const next = { ...prev };
+      likedIds.forEach((id, idx) => {
+        if (!next[id]) {
+          changed = true;
+          next[id] = {
+            savedAt: new Date(baseMs - idx * 60_000).toISOString(),
+            viewCount: 0,
+          };
+        }
+      });
+      customCreations.forEach((c) => {
+        if (!next[c.id]) {
+          changed = true;
+          next[c.id] = {
+            savedAt: c.createdAt || new Date().toISOString(),
+            viewCount: 0,
+          };
+        }
+      });
+      return changed ? next : prev;
+    });
+  }, [likedIds, customCreations]);
+
   // Sync heavy collections to IndexedDB
   useEffect(() => {
     if (!hydratedIdb || skipFirstIdbPersist.current) return;
@@ -314,33 +385,75 @@ export function useAppStorage() {
   }, [journalEntries]);
 
   // Favorites & Folders
-  const toggleLike = useCallback((quoteId: string): boolean => {
-    let added = false;
-    setLikedIds((prev) => {
-      if (prev.includes(quoteId)) {
-        added = false;
-        return prev.filter((id) => id !== quoteId);
+  const toggleLike = useCallback(
+    (quoteId: string): boolean => {
+      const willAdd = !likedIds.includes(quoteId);
+      setLikedIds((prev) =>
+        prev.includes(quoteId) ? prev.filter((id) => id !== quoteId) : [quoteId, ...prev]
+      );
+      if (willAdd) {
+        setItemMeta((prev) => ({
+          ...prev,
+          [quoteId]: {
+            savedAt: new Date().toISOString(),
+            lastViewedAt: prev[quoteId]?.lastViewedAt,
+            viewCount: prev[quoteId]?.viewCount ?? 0,
+          },
+        }));
       }
-      added = true;
-      return [quoteId, ...prev];
-    });
-    return added;
-  }, []);
+      return willAdd;
+    },
+    [likedIds]
+  );
 
   const ensureLiked = useCallback((quoteId: string) => {
     setLikedIds((prev) => (prev.includes(quoteId) ? prev : [quoteId, ...prev]));
+    setItemMeta((prev) =>
+      prev[quoteId]
+        ? prev
+        : {
+            ...prev,
+            [quoteId]: { savedAt: new Date().toISOString(), viewCount: 0 },
+          }
+    );
   }, []);
 
-  const createFolder = useCallback((name: string, tone: FolderTone = 'brass'): SavedFolder => {
-    const folder: SavedFolder = {
-      id: `folder-${Date.now()}-${Math.floor(Math.random() * 100)}`,
-      name: name.trim(),
-      tone,
-      createdAt: new Date().toISOString(),
-    };
-    setFolders((prev) => [folder, ...prev]);
-    return folder;
-  }, []);
+  const createFolder = useCallback(
+    (
+      name: string,
+      tone: FolderTone = 'brass',
+      options?: Pick<SavedFolder, 'customColor' | 'coverType' | 'coverValue'>
+    ): SavedFolder => {
+      const folder: SavedFolder = {
+        id: `folder-${Date.now()}-${Math.floor(Math.random() * 100)}`,
+        name: name.trim(),
+        tone,
+        customColor: options?.customColor,
+        coverType: options?.coverType || 'tone',
+        coverValue: options?.coverValue,
+        createdAt: new Date().toISOString(),
+      };
+      setFolders((prev) => [folder, ...prev]);
+      return folder;
+    },
+    []
+  );
+
+  const updateFolder = useCallback(
+    (
+      folderId: string,
+      patch: Partial<Pick<SavedFolder, 'name' | 'tone' | 'customColor' | 'coverType' | 'coverValue'>>
+    ) => {
+      setFolders((prev) =>
+        prev.map((f) => {
+          if (f.id !== folderId) return f;
+          const nextName = patch.name !== undefined ? patch.name.trim() || f.name : f.name;
+          return { ...f, ...patch, name: nextName };
+        })
+      );
+    },
+    []
+  );
 
   const renameFolder = useCallback((folderId: string, name: string) => {
     const trimmed = name.trim();
@@ -360,22 +473,290 @@ export function useAppStorage() {
     });
   }, []);
 
-  const toggleItemInFolder = useCallback((itemId: string, folderId: string): boolean => {
-    let added = false;
-    setFolderAssignments((prev) => {
-      const current = prev[itemId] || [];
-      if (current.includes(folderId)) {
-        added = false;
-        const filtered = current.filter((id) => id !== folderId);
-        const next = { ...prev };
-        if (filtered.length === 0) delete next[itemId];
-        else next[itemId] = filtered;
-        return next;
+  const toggleItemInFolder = useCallback(
+    (itemId: string, folderId: string): boolean => {
+      const willAdd = !(folderAssignments[itemId] || []).includes(folderId);
+      setFolderAssignments((prev) => {
+        const current = prev[itemId] || [];
+        if (current.includes(folderId)) {
+          const filtered = current.filter((id) => id !== folderId);
+          const next = { ...prev };
+          if (filtered.length === 0) delete next[itemId];
+          else next[itemId] = filtered;
+          return next;
+        }
+        return { ...prev, [itemId]: [...current, folderId] };
+      });
+      return willAdd;
+    },
+    [folderAssignments]
+  );
+
+  const assignItemToFolder = useCallback(
+    (itemId: string, folderId: string): boolean => {
+      const willAdd = !(folderAssignments[itemId] || []).includes(folderId);
+      if (willAdd) {
+        setFolderAssignments((prev) => {
+          const current = prev[itemId] || [];
+          if (current.includes(folderId)) return prev;
+          return { ...prev, [itemId]: [...current, folderId] };
+        });
       }
-      added = true;
-      return { ...prev, [itemId]: [...current, folderId] };
+      return willAdd;
+    },
+    [folderAssignments]
+  );
+
+  const bulkAssignToFolder = useCallback(
+    (itemIds: string[], folderId: string, mode: 'add' | 'move' = 'add') => {
+      if (!itemIds.length) return;
+      setFolderAssignments((prev) => {
+        const next = { ...prev };
+        itemIds.forEach((id) => {
+          if (mode === 'move') {
+            next[id] = [folderId];
+          } else {
+            const cur = next[id] || [];
+            if (!cur.includes(folderId)) next[id] = [...cur, folderId];
+          }
+        });
+        return next;
+      });
+    },
+    []
+  );
+
+  // Personal Library: Pins, Tags, Viewed History, Bulk Remove & Undo, Reorder, Scheduled Reminders
+  const togglePinItem = useCallback(
+    (itemId: string): boolean => {
+      const willPin = !pinnedIds.includes(itemId);
+      setPinnedIds((prev) =>
+        prev.includes(itemId) ? prev.filter((id) => id !== itemId) : [itemId, ...prev]
+      );
+      return willPin;
+    },
+    [pinnedIds]
+  );
+
+  const addTagToItem = useCallback(
+    (itemId: string, rawTag: string): boolean => {
+      const tag = normalizeTagLabel(rawTag);
+      if (!tag) return false;
+      const willAdd = !(itemTags[itemId] || []).includes(tag);
+      if (willAdd) {
+        setItemTags((prev) => {
+          const current = prev[itemId] || [];
+          if (current.includes(tag)) return prev;
+          return { ...prev, [itemId]: [...current, tag] };
+        });
+      }
+      return willAdd;
+    },
+    [itemTags]
+  );
+
+  const removeTagFromItem = useCallback((itemId: string, tag: string) => {
+    setItemTags((prev) => {
+      const current = prev[itemId] || [];
+      const nextList = current.filter((t) => t !== tag);
+      const next = { ...prev };
+      if (nextList.length === 0) delete next[itemId];
+      else next[itemId] = nextList;
+      return next;
     });
-    return added;
+  }, []);
+
+  const recordItemViewed = useCallback((itemId: string) => {
+    if (!itemId) return;
+    const now = new Date().toISOString();
+    setItemMeta((prev) => {
+      const existing = prev[itemId];
+      return {
+        ...prev,
+        [itemId]: {
+          savedAt: existing?.savedAt || now,
+          lastViewedAt: now,
+          viewCount: (existing?.viewCount ?? 0) + 1,
+        },
+      };
+    });
+  }, []);
+
+  const reorderLikedIds = useCallback((sourceId: string, targetId: string) => {
+    if (!sourceId || !targetId || sourceId === targetId) return;
+    setLikedIds((prev) => {
+      const fromIdx = prev.indexOf(sourceId);
+      const toIdx = prev.indexOf(targetId);
+      if (fromIdx === -1 || toIdx === -1) return prev;
+      const copy = [...prev];
+      const [moved] = copy.splice(fromIdx, 1);
+      copy.splice(toIdx, 0, moved);
+      return copy;
+    });
+    // Also swap/update savedAt slightly so newest/oldest order reflects custom drag order cleanly
+    setItemMeta((prev) => {
+      const srcMeta = prev[sourceId];
+      const tgtMeta = prev[targetId];
+      if (!srcMeta || !tgtMeta) return prev;
+      const tgtMs = Date.parse(tgtMeta.savedAt);
+      if (Number.isNaN(tgtMs)) return prev;
+      return {
+        ...prev,
+        [sourceId]: {
+          ...srcMeta,
+          savedAt: new Date(tgtMs + 500).toISOString(),
+        },
+      };
+    });
+  }, []);
+
+  const bulkRemoveFavorites = useCallback(
+    (quoteIds: string[], creationIds: string[], label?: string): UndoFavoritesSnapshot => {
+      const snapshot: UndoFavoritesSnapshot = {
+        likedIds: [...likedIds],
+        customCreations: [...customCreations],
+        folderAssignments: { ...folderAssignments },
+        pinnedIds: [...pinnedIds],
+        itemTags: { ...itemTags },
+        itemMeta: { ...itemMeta },
+        label:
+          label ||
+          `تم حذف ${quoteIds.length + creationIds.length} ${
+            quoteIds.length + creationIds.length === 1 ? 'عنصر' : 'عناصر'
+          }`,
+      };
+
+      const qSet = new Set(quoteIds);
+      const cSet = new Set(creationIds);
+      const allRemoved = new Set([...quoteIds, ...creationIds]);
+
+      if (quoteIds.length > 0) {
+        setLikedIds((prev) => prev.filter((id) => !qSet.has(id)));
+      }
+      if (creationIds.length > 0) {
+        setCustomCreations((prev) => prev.filter((c) => !cSet.has(c.id)));
+      }
+      setFolderAssignments((prev) => {
+        const next = { ...prev };
+        allRemoved.forEach((id) => delete next[id]);
+        return next;
+      });
+      setPinnedIds((prev) => prev.filter((id) => !allRemoved.has(id)));
+      setItemTags((prev) => {
+        const next = { ...prev };
+        allRemoved.forEach((id) => delete next[id]);
+        return next;
+      });
+
+      return snapshot;
+    },
+    [likedIds, customCreations, folderAssignments, pinnedIds, itemTags, itemMeta]
+  );
+
+  const restoreFavoritesSnapshot = useCallback((snapshot: UndoFavoritesSnapshot) => {
+    setLikedIds(snapshot.likedIds);
+    setCustomCreations(snapshot.customCreations);
+    setFolderAssignments(snapshot.folderAssignments);
+    setPinnedIds(snapshot.pinnedIds);
+    setItemTags(snapshot.itemTags);
+    setItemMeta(snapshot.itemMeta);
+  }, []);
+
+  const mergeAndDeduplicateGroup = useCallback(
+    (
+      keepId: string,
+      duplicateIds: string[],
+      kind: 'quote' | 'creation'
+    ): UndoFavoritesSnapshot => {
+      const snapshot: UndoFavoritesSnapshot = {
+        likedIds: [...likedIds],
+        customCreations: [...customCreations],
+        folderAssignments: { ...folderAssignments },
+        pinnedIds: [...pinnedIds],
+        itemTags: { ...itemTags },
+        itemMeta: { ...itemMeta },
+        label: 'تم دمج العناصر المكررة',
+      };
+
+      const dupSet = new Set(duplicateIds);
+      // Merge folder assignments onto keepId
+      setFolderAssignments((prev) => {
+        const merged = new Set(prev[keepId] || []);
+        duplicateIds.forEach((d) => (prev[d] || []).forEach((f) => merged.add(f)));
+        const next = { ...prev };
+        if (merged.size > 0) next[keepId] = Array.from(merged);
+        duplicateIds.forEach((d) => delete next[d]);
+        return next;
+      });
+
+      // Merge tags onto keepId
+      setItemTags((prev) => {
+        const merged = new Set(prev[keepId] || []);
+        duplicateIds.forEach((d) => (prev[d] || []).forEach((t) => merged.add(t)));
+        const next = { ...prev };
+        if (merged.size > 0) next[keepId] = Array.from(merged);
+        duplicateIds.forEach((d) => delete next[d]);
+        return next;
+      });
+
+      // Keep pinned if any duplicate was pinned
+      setPinnedIds((prev) => {
+        const anyPinned = prev.includes(keepId) || duplicateIds.some((d) => prev.includes(d));
+        const filtered = prev.filter((id) => !dupSet.has(id) && id !== keepId);
+        return anyPinned ? [keepId, ...filtered] : filtered;
+      });
+
+      if (kind === 'quote') {
+        setLikedIds((prev) => prev.filter((id) => !dupSet.has(id)));
+      } else {
+        setCustomCreations((prev) => prev.filter((c) => !dupSet.has(c.id)));
+      }
+
+      return snapshot;
+    },
+    [likedIds, customCreations, folderAssignments, pinnedIds, itemTags, itemMeta]
+  );
+
+  const scheduleMessageReminder = useCallback(
+    (input: {
+      quoteId?: string;
+      creationId?: string;
+      title: string;
+      snippet: string;
+      scheduledFor: string;
+      preset: ReminderSchedulePreset;
+    }): ScheduledMessageReminder => {
+      const rem: ScheduledMessageReminder = {
+        id: `mrem-${Date.now()}-${Math.floor(Math.random() * 1000)}`,
+        quoteId: input.quoteId,
+        creationId: input.creationId,
+        title: input.title,
+        snippet: input.snippet,
+        scheduledFor: input.scheduledFor,
+        preset: input.preset,
+        createdAt: new Date().toISOString(),
+      };
+      setScheduledReminders((prev) => [rem, ...prev]);
+      return rem;
+    },
+    []
+  );
+
+  const markScheduledReminderFired = useCallback((id: string) => {
+    const now = new Date().toISOString();
+    setScheduledReminders((prev) =>
+      prev.map((r) => (r.id === id ? { ...r, firedAt: r.firedAt || now } : r))
+    );
+  }, []);
+
+  const dismissScheduledReminder = useCallback((id: string) => {
+    setScheduledReminders((prev) =>
+      prev.map((r) => (r.id === id ? { ...r, dismissed: true } : r))
+    );
+  }, []);
+
+  const deleteScheduledReminder = useCallback((id: string) => {
+    setScheduledReminders((prev) => prev.filter((r) => r.id !== id));
   }, []);
 
   // Anti-repetition & hidden quotes
@@ -656,7 +1037,7 @@ export function useAppStorage() {
   // Full JSON backup export/import
   const exportBackupPayload = useCallback((): AppBackupPayload => {
     return {
-      version: 2,
+      version: 3,
       exportedAt: new Date().toISOString(),
       likedIds,
       folderAssignments,
@@ -673,6 +1054,10 @@ export function useAppStorage() {
       streakCount,
       recommendationSettings,
       recommendationSignals,
+      pinnedIds,
+      itemTags,
+      itemMeta,
+      scheduledMessageReminders: scheduledReminders,
     };
   }, [
     likedIds,
@@ -690,6 +1075,10 @@ export function useAppStorage() {
     streakCount,
     recommendationSettings,
     recommendationSignals,
+    pinnedIds,
+    itemTags,
+    itemMeta,
+    scheduledReminders,
   ]);
 
   const importBackupPayload = useCallback((data: Partial<AppBackupPayload>): boolean => {
@@ -719,6 +1108,12 @@ export function useAppStorage() {
       if (data.recommendationSignals) {
         setRecommendationSignals(parseRecommendationSignals(data.recommendationSignals));
       }
+      if (Array.isArray(data.pinnedIds)) setPinnedIds(data.pinnedIds);
+      if (data.itemTags && typeof data.itemTags === 'object') setItemTags(data.itemTags);
+      if (data.itemMeta && typeof data.itemMeta === 'object') setItemMeta(data.itemMeta);
+      if (Array.isArray(data.scheduledMessageReminders)) {
+        setScheduledReminders(data.scheduledMessageReminders);
+      }
       return true;
     } catch {
       return false;
@@ -733,9 +1128,28 @@ export function useAppStorage() {
     folders,
     folderAssignments,
     createFolder,
+    updateFolder,
     renameFolder,
     deleteFolder,
     toggleItemInFolder,
+    assignItemToFolder,
+    bulkAssignToFolder,
+    pinnedIds,
+    togglePinItem,
+    itemTags,
+    addTagToItem,
+    removeTagFromItem,
+    itemMeta,
+    recordItemViewed,
+    reorderLikedIds,
+    bulkRemoveFavorites,
+    restoreFavoritesSnapshot,
+    mergeAndDeduplicateGroup,
+    scheduledReminders,
+    scheduleMessageReminder,
+    markScheduledReminderFired,
+    dismissScheduledReminder,
+    deleteScheduledReminder,
     seenQuoteIds,
     markQuoteSeen,
     resetSeenCycle,

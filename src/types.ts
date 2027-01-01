@@ -61,11 +61,67 @@ export interface ReflectionNote {
 
 export type FolderTone = 'brass' | 'obsidian' | 'sage' | 'crimson' | 'stone';
 
+export type FolderCoverType = 'tone' | 'pattern' | 'image';
+
 export interface SavedFolder {
   id: string;
   name: string;
   tone: FolderTone;
+  customColor?: string;
+  coverType?: FolderCoverType;
+  coverValue?: string;
   createdAt: string;
+}
+
+export type FavoritesViewMode = 'grid' | 'list' | 'compact';
+export type FavoritesCardSize = 'sm' | 'md' | 'lg';
+export type FavoritesSortOption =
+  | 'newest'
+  | 'oldest'
+  | 'most-read'
+  | 'category'
+  | 'author';
+export type FavoritesShelfFilter =
+  | 'all'
+  | 'pinned'
+  | 'recent-saved'
+  | 'recent-viewed'
+  | 'reminders';
+
+export interface FavoriteItemMeta {
+  savedAt: string;
+  lastViewedAt?: string;
+  viewCount: number;
+}
+
+export type ReminderSchedulePreset =
+  | 'later-today'
+  | 'tomorrow'
+  | 'next-week'
+  | 'next-month'
+  | 'custom';
+
+export interface ScheduledMessageReminder {
+  id: string;
+  quoteId?: string;
+  creationId?: string;
+  title: string;
+  snippet: string;
+  scheduledFor: string; // ISO datetime
+  preset: ReminderSchedulePreset;
+  createdAt: string;
+  firedAt?: string;
+  dismissed?: boolean;
+}
+
+export interface UndoFavoritesSnapshot {
+  likedIds: string[];
+  customCreations: CustomCreation[];
+  folderAssignments: Record<string, string[]>;
+  pinnedIds: string[];
+  itemTags: Record<string, string[]>;
+  itemMeta: Record<string, FavoriteItemMeta>;
+  label: string;
 }
 
 export interface JournalEntry {
@@ -293,4 +349,8 @@ export interface AppBackupPayload {
   streakCount: number;
   recommendationSettings?: RecommendationSettings;
   recommendationSignals?: RecommendationSignals;
+  pinnedIds?: string[];
+  itemTags?: Record<string, string[]>;
+  itemMeta?: Record<string, FavoriteItemMeta>;
+  scheduledMessageReminders?: ScheduledMessageReminder[];
 }
