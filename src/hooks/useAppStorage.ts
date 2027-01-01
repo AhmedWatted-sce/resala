@@ -25,6 +25,7 @@ import {
   PINNED_IDS_KEY,
   SCHEDULED_REMINDERS_KEY,
 } from '../utils/favoritesEngine';
+import { HIDDEN_MEMORIES_KEY } from '../utils/journalEngine';
 import { idbGet, idbSet } from '../utils/idbStorage';
 import {
   DEFAULT_RECOMMENDATION_SETTINGS,
@@ -145,6 +146,12 @@ export function useAppStorage() {
     migrateLegacyReflections()
   );
 
+  const [trashedJournalEntries, setTrashedJournalEntries] = useState<JournalEntry[]>([]);
+
+  const [hiddenMemoryIds, setHiddenMemoryIds] = useState<string[]>(() =>
+    readJson<string[]>(HIDDEN_MEMORIES_KEY, [])
+  );
+
   const [timeCapsules, setTimeCapsules] = useState<TimeCapsule[]>([]);
 
   const [signature, setSignature] = useState<string>(() => {
@@ -188,12 +195,14 @@ export function useAppStorage() {
   useEffect(() => {
     let active = true;
     (async () => {
-      const [idbCreations, idbDrafts, idbJournal, idbCapsules] = await Promise.all([
-        idbGet<CustomCreation[]>('customCreations'),
-        idbGet<StudioDraft[]>('drafts'),
-        idbGet<JournalEntry[]>('journalEntries'),
-        idbGet<TimeCapsule[]>('timeCapsules'),
-      ]);
+      const [idbCreations, idbDrafts, idbJournal, idbTrashedJournal, idbCapsules] =
+        await Promise.all([
+          idbGet<CustomCreation[]>('customCreations'),
+          idbGet<StudioDraft[]>('drafts'),
+          idbGet<JournalEntry[]>('journalEntries'),
+          idbGet<JournalEntry[]>('trashedJournalEntries'),
+          idbGet<TimeCapsule[]>('timeCapsules'),
+        ]);
       if (!active) return;
 
       if (idbCreations && Array.isArray(idbCreations)) {
@@ -210,6 +219,9 @@ export function useAppStorage() {
           setJournalEntries(migrated);
           await idbSet('journalEntries', migrated);
         }
+      }
+      if (idbTrashedJournal && Array.isArray(idbTrashedJournal)) {
+        setTrashedJournalEntries(idbTrashedJournal);
       }
       if (idbCapsules && Array.isArray(idbCapsules)) {
         setTimeCapsules(idbCapsules);
@@ -318,6 +330,10 @@ export function useAppStorage() {
     writeJsonSafe(SCHEDULED_REMINDERS_KEY, scheduledReminders);
   }, [scheduledReminders]);
 
+  useEffect(() => {
+    writeJsonSafe(HIDDEN_MEMORIES_KEY, hiddenMemoryIds);
+  }, [hiddenMemoryIds]);
+
   // Lazily ensure legacy saved items have deterministic savedAt timestamps so sorting works immediately
   useEffect(() => {
     const baseMs = Date.now();
@@ -361,6 +377,11 @@ export function useAppStorage() {
     if (!hydratedIdb || skipFirstIdbPersist.current) return;
     void idbSet('journalEntries', journalEntries);
   }, [journalEntries, hydratedIdb]);
+
+  useEffect(() => {
+    if (!hydratedIdb || skipFirstIdbPersist.current) return;
+    void idbSet('trashedJournalEntries', trashedJournalEntries);
+  }, [trashedJournalEntries, hydratedIdb]);
 
   useEffect(() => {
     if (!hydratedIdb || skipFirstIdbPersist.current) return;
@@ -882,8 +903,56 @@ export function useAppStorage() {
     []
   );
 
-  const deleteJournalEntry = useCallback((id: string) => {
-    setJournalEntries((prev) => prev.filter((e) => e.id !== id));
+  const deleteJournalEntry = useCallback(
+    (id: string) => {
+      const target = journalEntries.find((e) => e.id === id);
+      setJournalEntries((prev) => prev.filter((e) => e.id !== id));
+      if (target) {
+        const trashed: JournalEntry = { ...target, deletedAt: new Date().toISOString() };
+        setTrashedJournalEntries((prev) => [trashed, ...prev.filter((t) => t.id !== id)]);
+      }
+    },
+    [journalEntries]
+  );
+
+  const restoreJournalEntry = useCallback(
+    (id: string) => {
+      const target = trashedJournalEntries.find((e) => e.id === id);
+      setTrashedJournalEntries((prev) => prev.filter((e) => e.id !== id));
+      if (target) {
+        const { deletedAt: _omit, ...restored } = target;
+        setJournalEntries((prev) => [restored, ...prev.filter((e) => e.id !== id)]);
+      }
+    },
+    [trashedJournalEntries]
+  );
+
+  const permanentlyDeleteJournalEntry = useCallback((id: string) => {
+    setTrashedJournalEntries((prev) => prev.filter((e) => e.id !== id));
+  }, []);
+
+  const emptyJournalTrash = useCallback(() => {
+    setTrashedJournalEntries([]);
+  }, []);
+
+  const toggleFavoriteJournalEntry = useCallback(
+    (id: string): boolean => {
+      const target = journalEntries.find((e) => e.id === id);
+      const nextFav = !target?.isFavorite;
+      setJournalEntries((prev) =>
+        prev.map((e) => (e.id === id ? { ...e, isFavorite: nextFav } : e))
+      );
+      return nextFav;
+    },
+    [journalEntries]
+  );
+
+  const hideMemoryFromOnThisDay = useCallback((entryId: string) => {
+    setHiddenMemoryIds((prev) => (prev.includes(entryId) ? prev : [...prev, entryId]));
+  }, []);
+
+  const restoreHiddenMemories = useCallback(() => {
+    setHiddenMemoryIds([]);
   }, []);
 
   const saveReflection = useCallback((quoteId: string, text: string) => {
@@ -1037,7 +1106,7 @@ export function useAppStorage() {
   // Full JSON backup export/import
   const exportBackupPayload = useCallback((): AppBackupPayload => {
     return {
-      version: 3,
+      version: 4,
       exportedAt: new Date().toISOString(),
       likedIds,
       folderAssignments,
@@ -1058,6 +1127,8 @@ export function useAppStorage() {
       itemTags,
       itemMeta,
       scheduledMessageReminders: scheduledReminders,
+      trashedJournalEntries,
+      hiddenMemoryIds,
     };
   }, [
     likedIds,
@@ -1079,6 +1150,8 @@ export function useAppStorage() {
     itemTags,
     itemMeta,
     scheduledReminders,
+    trashedJournalEntries,
+    hiddenMemoryIds,
   ]);
 
   const importBackupPayload = useCallback((data: Partial<AppBackupPayload>): boolean => {
@@ -1094,6 +1167,10 @@ export function useAppStorage() {
       if (Array.isArray(data.customCreations)) setCustomCreations(data.customCreations);
       if (Array.isArray(data.drafts)) setDrafts(data.drafts);
       if (Array.isArray(data.journalEntries)) setJournalEntries(data.journalEntries);
+      if (Array.isArray(data.trashedJournalEntries)) {
+        setTrashedJournalEntries(data.trashedJournalEntries);
+      }
+      if (Array.isArray(data.hiddenMemoryIds)) setHiddenMemoryIds(data.hiddenMemoryIds);
       if (Array.isArray(data.timeCapsules)) setTimeCapsules(data.timeCapsules);
       if (Array.isArray(data.reminderRules)) setReminderRules(data.reminderRules);
       if (typeof data.signature === 'string') setSignature(data.signature);
@@ -1163,9 +1240,17 @@ export function useAppStorage() {
     reflections,
     saveReflection,
     journalEntries,
+    trashedJournalEntries,
+    hiddenMemoryIds,
     addJournalEntry,
     updateJournalEntry,
     deleteJournalEntry,
+    restoreJournalEntry,
+    permanentlyDeleteJournalEntry,
+    emptyJournalTrash,
+    toggleFavoriteJournalEntry,
+    hideMemoryFromOnThisDay,
+    restoreHiddenMemories,
     timeCapsules,
     addTimeCapsule,
     markCapsuleOpened,

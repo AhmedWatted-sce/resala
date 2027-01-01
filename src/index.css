@@ -838,3 +838,43 @@ html[data-reduced-motion="true"] *::after {
     scroll-behavior: auto !important;
   }
 }
+
+.journal-rich-body p {
+  margin-bottom: 0.45rem;
+}
+.journal-rich-body p:last-child {
+  margin-bottom: 0;
+}
+.journal-rich-body h3,
+.journal-rich-body h4 {
+  font-family: var(--font-display);
+  font-size: 1.125rem;
+  font-weight: 700;
+  color: var(--ink-primary);
+  margin: 0.5rem 0 0.35rem;
+}
+.journal-rich-body ul {
+  list-style-type: disc;
+  padding-inline-start: 1.35rem;
+  margin: 0.4rem 0;
+}
+.journal-rich-body ol {
+  list-style-type: decimal;
+  padding-inline-start: 1.35rem;
+  margin: 0.4rem 0;
+}
+.journal-rich-body blockquote {
+  border-top: 1px solid var(--border-default);
+  border-bottom: 1px solid var(--border-default);
+  padding: 0.5rem 0.25rem;
+  margin: 0.6rem 0;
+  color: var(--ink-secondary);
+  font-family: var(--font-quote);
+}
+.journal-rich-body mark {
+  background-color: color-mix(in srgb, var(--brass) 24%, transparent);
+  color: inherit;
+  padding: 0 0.2rem;
+  border-radius: 3px;
+}
+

@@ -383,7 +383,10 @@ export function App() {
             seenQuoteIds={storage.seenQuoteIds}
             creationsCount={storage.customCreations.length}
             visitedDays={storage.visitedDays}
+            recommendationSignals={storage.recommendationSignals}
             journalEntries={storage.journalEntries}
+            trashedJournalEntries={storage.trashedJournalEntries}
+            hiddenMemoryIds={storage.hiddenMemoryIds}
             timeCapsules={storage.timeCapsules}
             pinUnlocked={journalPinUnlocked}
             onUnlockSession={() => setJournalPinUnlocked(true)}
@@ -391,9 +394,16 @@ export function App() {
             onAddEntry={storage.addJournalEntry}
             onUpdateEntry={storage.updateJournalEntry}
             onDeleteEntry={storage.deleteJournalEntry}
+            onRestoreEntry={storage.restoreJournalEntry}
+            onPermanentlyDeleteEntry={storage.permanentlyDeleteJournalEntry}
+            onEmptyTrash={storage.emptyJournalTrash}
+            onToggleFavoriteEntry={storage.toggleFavoriteJournalEntry}
+            onHideMemory={storage.hideMemoryFromOnThisDay}
+            onRestoreHiddenMemories={storage.restoreHiddenMemories}
             onAddCapsule={storage.addTimeCapsule}
             onOpenCapsule={storage.markCapsuleOpened}
             onDeleteCapsule={storage.deleteTimeCapsule}
+            onExportBackup={storage.exportBackupPayload}
             onToast={showToast}
           />
         )}

@@ -124,16 +124,49 @@ export interface UndoFavoritesSnapshot {
   label: string;
 }
 
+export interface JournalAudioNote {
+  id: string;
+  dataUrl: string;
+  mimeType: string;
+  durationSec: number;
+  createdAt: string;
+  label?: string;
+}
+
 export interface JournalEntry {
   id: string;
   title: string;
   body: string;
+  bodyHtml?: string;
+  tags?: string[];
+  isFavorite?: boolean;
   linkedQuoteId?: string;
+  memoryRefId?: string;
   mediaDataUrls: string[];
+  audioNotes?: JournalAudioNote[];
   entryDateKey: string; // YYYY-MM-DD
   createdAt: string;
   updatedAt: string;
+  deletedAt?: string;
 }
+
+export interface JournalDraft {
+  mode: 'new' | 'edit';
+  entryId?: string;
+  title: string;
+  body: string;
+  bodyHtml: string;
+  tags: string[];
+  isFavorite: boolean;
+  linkedQuoteId?: string;
+  memoryRefId?: string;
+  mediaDataUrls: string[];
+  audioNotes: JournalAudioNote[];
+  entryDateKey: string;
+  updatedAt: string;
+}
+
+export type JournalExportFormat = 'pdf' | 'json' | 'markdown' | 'txt';
 
 export interface TimeCapsule {
   id: string;
@@ -353,4 +386,6 @@ export interface AppBackupPayload {
   itemTags?: Record<string, string[]>;
   itemMeta?: Record<string, FavoriteItemMeta>;
   scheduledMessageReminders?: ScheduledMessageReminder[];
+  trashedJournalEntries?: JournalEntry[];
+  hiddenMemoryIds?: string[];
 }
