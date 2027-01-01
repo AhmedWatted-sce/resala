@@ -215,7 +215,7 @@ export const StudioTemplatePreview: React.FC<StudioTemplatePreviewProps> = ({
                   zIndex: layer.zIndex,
                   opacity: layer.opacity ?? 1,
                   transform: `translate(calc(-50% + ${layer.x}px), calc(-50% + ${layer.y}px)) scale(${layer.scale}) rotate(${layer.rotation}deg)`,
-                  width: useWrappedBox ? `${safeTextWidth + 24}px` : layer.type === 'text' ? 'max-content' : undefined,
+                  width: useWrappedBox ? `${safeTextWidth + 24}px` : 'max-content',
                   maxWidth: useWrappedBox ? `${safeTextWidth + 24}px` : layer.type === 'text' ? `${artboard.width - 48}px` : undefined,
                   padding: '6px',
                   display: useWrappedBox ? 'flex' : undefined,

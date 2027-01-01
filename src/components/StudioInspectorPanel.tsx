@@ -188,6 +188,7 @@ interface StudioInspectorPanelProps {
   onTogglePreserveTemplateText: () => void;
   currentMessageText: string;
   onOpenTemplateGallery: () => void;
+  onOpenAutoDesign?: () => void;
   onToast: (msg: string) => void;
 }
 
@@ -282,6 +283,7 @@ export const StudioInspectorPanel: React.FC<StudioInspectorPanelProps> = ({
   onTogglePreserveTemplateText,
   currentMessageText,
   onOpenTemplateGallery,
+  onOpenAutoDesign,
   onToast,
 }) => {
   const [bgSection, setBgSection] = useState<'solid' | 'linear' | 'radial' | 'texture' | 'pattern' | 'photo'>('solid');
@@ -474,6 +476,16 @@ export const StudioInspectorPanel: React.FC<StudioInspectorPanelProps> = ({
         {/* 1. القوالب */}
         {activeDock === 'templates' && (
           <div className="flex flex-col gap-2.5">
+            {onOpenAutoDesign && (
+              <button
+                type="button"
+                onClick={onOpenAutoDesign}
+                className="w-full h-9 rounded-lg bg-ivory hover:bg-canvas border border-brass/70 text-brass-text text-[11px] font-bold flex items-center justify-center gap-1.5 cursor-pointer transition-colors"
+              >
+                <Sparkles className="w-3.5 h-3.5" />
+                <span>صمّم لي — توليد 6 تصاميم</span>
+              </button>
+            )}
             <button
               type="button"
               onClick={onOpenTemplateGallery}

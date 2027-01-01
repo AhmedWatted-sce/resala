@@ -127,6 +127,8 @@ import {
 import { StudioOrnamentSvg } from './StudioOrnamentSvg';
 import { StudioPlatformIcon } from './StudioPlatformIcon';
 import { StudioTemplateGalleryModal } from './StudioTemplateGalleryModal';
+import { AutoDesignModal } from './AutoDesignModal';
+import { StudioExportModal } from './StudioExportModal';
 
 const TEMPLATE_FAVS_KEY = 'risala_studio_template_favs_v1';
 const TEMPLATE_RECENT_KEY = 'risala_studio_template_recent_v1';
@@ -237,6 +239,9 @@ export const StudioView: React.FC<StudioViewProps> = ({
     }
   });
   const [exportMenuOpen, setExportMenuOpen] = useState<boolean>(false);
+  const [autoDesignOpen, setAutoDesignOpen] = useState<boolean>(false);
+  const [exportModalOpen, setExportModalOpen] = useState<boolean>(false);
+  const [exportTemplateOverride, setExportTemplateOverride] = useState<StudioTemplate | null>(null);
   const [bgModalOpen, setBgModalOpen] = useState(false);
   const [reviewModalOpen, setReviewModalOpen] = useState(false);
   const [isExporting, setIsExporting] = useState(false);
@@ -887,6 +892,71 @@ export const StudioView: React.FC<StudioViewProps> = ({
     requestAnimationFrame(() => fitCanvasToScreen());
   };
 
+  const handleEditAutoDesignVariation = (tpl: StudioTemplate) => {
+    hasUserEditedRef.current = true;
+    setRatio(tpl.ratio);
+    setBackdropType(tpl.backdropType);
+    setBackdropValue(tpl.backdropValue);
+    setBackdropBaseColor(tpl.backdropBaseColor || '#FCFBF8');
+    setBgPosX(50);
+    setBgPosY(50);
+    setBgDim(tpl.bgDim);
+    setBgOverlayColor(tpl.bgOverlayColor || '#08080A');
+    setBgOverlayOpacity(tpl.bgOverlayOpacity ?? tpl.bgDim ?? 0);
+    setBgBlur(tpl.bgBlur);
+    setBgBrightness(100);
+    setBgContrast(100);
+    setBgSaturation(100);
+    setBgNoise(tpl.bgNoise ?? 0);
+    setBgVignette(tpl.bgVignette ?? 0);
+
+    const clonedLayers = tpl.layers.map((l, idx) => ({
+      ...l,
+      id: `${l.id}-${Date.now()}-${idx}`,
+    }));
+    commitHistory(clonedLayers);
+    const primary = getPrimaryTextLayer(clonedLayers);
+    setSelectedIds(primary ? [primary.id] : clonedLayers[0] ? [clonedLayers[0].id] : []);
+    setActiveDock('text');
+    onToast(`تم فتح التصميم "${tpl.name}" للتعديل`);
+    requestAnimationFrame(() => fitCanvasToScreen());
+  };
+
+  const handleSaveAutoDesignVariation = (tpl: StudioTemplate) => {
+    const id = `draft-auto-${Date.now()}-${Math.floor(Math.random() * 1000)}`;
+    const primary = getPrimaryTextLayer(tpl.layers);
+    const cleanText = (primary?.text || tpl.name || 'تصميم تلقائي').replace(/\s+/g, ' ').trim();
+    onSaveDraft({
+      id,
+      name: cleanText.slice(0, 26) || tpl.name,
+      updatedAt: new Date().toISOString(),
+      ratio: tpl.ratio,
+      backdropType: tpl.backdropType,
+      backdropValue: tpl.backdropValue,
+      backdropBaseColor: tpl.backdropBaseColor,
+      bgPosX: 50,
+      bgPosY: 50,
+      bgDim: tpl.bgDim,
+      bgBlur: tpl.bgBlur,
+      bgBrightness: 100,
+      bgContrast: 100,
+      bgSaturation: 100,
+      bgOverlayColor: tpl.bgOverlayColor || '#08080A',
+      bgOverlayOpacity: tpl.bgOverlayOpacity ?? tpl.bgDim ?? 0,
+      bgNoise: tpl.bgNoise ?? 0,
+      bgVignette: tpl.bgVignette ?? 0,
+      layers: tpl.layers.map((l, idx) => ({ ...l, id: `${l.id}-s-${idx}` })),
+      signature,
+      showSignature,
+    });
+    onToast('تم حفظ التصميم في مسوداتك');
+  };
+
+  const handleExportAutoDesignVariation = (tpl: StudioTemplate) => {
+    setExportTemplateOverride(tpl);
+    setExportModalOpen(true);
+  };
+
   const handleDuplicateSelected = useCallback(() => {
     const curIds = selectedIdsRef.current;
     if (curIds.length === 0) return;
@@ -990,7 +1060,11 @@ export const StudioView: React.FC<StudioViewProps> = ({
       }
 
       if (e.key === 'Escape') {
-        if (templateGalleryOpen) {
+        if (exportModalOpen) {
+          setExportModalOpen(false);
+        } else if (autoDesignOpen) {
+          setAutoDesignOpen(false);
+        } else if (templateGalleryOpen) {
           setTemplateGalleryOpen(false);
         } else if (editingTextId) {
           setEditingTextId(null);
@@ -1092,6 +1166,8 @@ export const StudioView: React.FC<StudioViewProps> = ({
     exportMenuOpen,
     bgModalOpen,
     templateGalleryOpen,
+    autoDesignOpen,
+    exportModalOpen,
     handMode,
     isFullscreen,
   ]);
@@ -1840,6 +1916,17 @@ export const StudioView: React.FC<StudioViewProps> = ({
 
           <button
             type="button"
+            onClick={() => setAutoDesignOpen(true)}
+            title="صمّم لي — توليد 6 تصاميم من رسالتك"
+            aria-label="صمّم لي"
+            className="inline-flex items-center gap-1 sm:gap-1.5 px-2.5 sm:px-3 h-7 sm:h-8 rounded-lg bg-ivory border border-brass/70 hover:bg-canvas text-[11px] sm:text-xs font-bold text-brass-text cursor-pointer whitespace-nowrap"
+          >
+            <Sparkles className="w-3.5 h-3.5" />
+            <span>صمّم لي</span>
+          </button>
+
+          <button
+            type="button"
             onClick={handleSaveDraftClick}
             title="حفظ مسودة (Ctrl+S)"
             aria-label="حفظ مسودة"
@@ -1849,33 +1936,58 @@ export const StudioView: React.FC<StudioViewProps> = ({
             <span>حفظ</span>
           </button>
 
-          <div ref={exportMenuRef} className="relative">
+          <div ref={exportMenuRef} className="relative flex items-center">
             <button
               type="button"
               disabled={isExporting}
-              onClick={() => setExportMenuOpen((v) => !v)}
-              className="inline-flex items-center gap-1 sm:gap-1.5 px-2.5 sm:px-3.5 h-7 sm:h-8 rounded-lg bg-cta-bg hover:bg-cta-hover text-cta-fg text-[11px] sm:text-xs font-semibold cursor-pointer whitespace-nowrap disabled:opacity-50"
+              onClick={() => {
+                setExportTemplateOverride(null);
+                setExportMenuOpen(false);
+                setExportModalOpen(true);
+              }}
+              className="inline-flex items-center gap-1 sm:gap-1.5 px-2.5 sm:px-3.5 h-7 sm:h-8 rounded-r-lg bg-cta-bg hover:bg-cta-hover text-cta-fg text-[11px] sm:text-xs font-semibold cursor-pointer whitespace-nowrap disabled:opacity-50"
             >
               <Download className="w-3.5 h-3.5" />
               <span>{isExporting ? 'جاري التصدير...' : 'تصدير'}</span>
+            </button>
+            <button
+              type="button"
+              disabled={isExporting}
+              aria-label="خيارات التصدير والمشاركة"
+              onClick={() => setExportMenuOpen((v) => !v)}
+              className="inline-flex items-center justify-center w-6 sm:w-7 h-7 sm:h-8 rounded-l-lg bg-cta-bg hover:bg-cta-hover text-cta-fg border-r border-ivory/20 text-[10px] cursor-pointer disabled:opacity-50"
+            >
+              ▾
             </button>
 
             {exportMenuOpen && (
               <div
                 role="menu"
-                className="absolute left-0 top-[calc(100%+6px)] z-50 w-56 rounded-xl bg-ivory border border-line shadow-[var(--shadow-dialog)] p-1.5 flex flex-col gap-0.5"
+                className="absolute left-0 top-[calc(100%+6px)] z-50 w-60 rounded-xl bg-ivory border border-line shadow-[var(--shadow-dialog)] p-1.5 flex flex-col gap-0.5"
               >
                 <div className="px-2.5 py-1 text-[10px] font-ui text-ink-muted tabular-nums">
-                  دقة التصدير: {artboard.width * artboard.exportScale} ×{' '}
+                  اللوحة الحالية: {artboard.width * artboard.exportScale} ×{' '}
                   {artboard.height * artboard.exportScale}px
                 </div>
                 <button
                   type="button"
-                  onClick={handleDownloadDesign}
-                  className="w-full flex items-center gap-2 px-2.5 py-2 rounded-lg hover:bg-canvas text-xs font-semibold text-ink cursor-pointer text-right"
+                  onClick={() => {
+                    setExportMenuOpen(false);
+                    setExportTemplateOverride(null);
+                    setExportModalOpen(true);
+                  }}
+                  className="w-full flex items-center gap-2 px-2.5 py-2 rounded-lg bg-canvas/70 hover:bg-canvas text-xs font-bold text-ink cursor-pointer text-right"
                 >
                   <Download className="w-3.5 h-3.5 text-brass-text" />
-                  <span>تنزيل PNG عالي الدقة</span>
+                  <span>تصدير متقدم (PNG / JPG / PDF / شفاف)</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={handleDownloadDesign}
+                  className="w-full flex items-center gap-2 px-2.5 py-2 rounded-lg hover:bg-canvas text-xs font-medium text-ink cursor-pointer text-right"
+                >
+                  <Download className="w-3.5 h-3.5 text-ink-muted" />
+                  <span>تنزيل سريع PNG</span>
                 </button>
                 <button
                   type="button"
@@ -1970,6 +2082,7 @@ export const StudioView: React.FC<StudioViewProps> = ({
             >
               {backdropType === 'image' && (
                 <img
+                  data-backdrop-layer="true"
                   src={resolveAssetPath(backdropValue)}
                   alt="خلفية التصميم"
                   draggable={false}
@@ -1990,6 +2103,7 @@ export const StudioView: React.FC<StudioViewProps> = ({
               {/* Backdrop Color Overlay / Dimmer */}
               {bgOverlayOpacity > 0 && (
                 <div
+                  data-backdrop-layer="true"
                   style={{
                     position: 'absolute',
                     inset: 0,
@@ -2004,6 +2118,7 @@ export const StudioView: React.FC<StudioViewProps> = ({
               {/* Optional Noise Grain Texture Overlay */}
               {noiseOverlayUrl && (
                 <div
+                  data-backdrop-layer="true"
                   aria-hidden="true"
                   style={{
                     position: 'absolute',
@@ -2019,6 +2134,7 @@ export const StudioView: React.FC<StudioViewProps> = ({
               {/* Optional Soft Vignette */}
               {bgVignette > 0 && (
                 <div
+                  data-backdrop-layer="true"
                   aria-hidden="true"
                   style={{
                     position: 'absolute',
@@ -2033,6 +2149,7 @@ export const StudioView: React.FC<StudioViewProps> = ({
               {/* Optional Safe Margins Guide (editor-only, hidden on export) */}
               {showSafeMargins && (
                 <div
+                  data-editor-only="true"
                   aria-hidden="true"
                   style={{
                     position: 'absolute',
@@ -2048,6 +2165,7 @@ export const StudioView: React.FC<StudioViewProps> = ({
               {/* Center & Safe-Margin Alignment Guides */}
               {guides.centerX && (
                 <div
+                  data-editor-only="true"
                   style={{
                     position: 'absolute',
                     top: 0,
@@ -2062,6 +2180,7 @@ export const StudioView: React.FC<StudioViewProps> = ({
               )}
               {guides.centerY && (
                 <div
+                  data-editor-only="true"
                   style={{
                     position: 'absolute',
                     left: 0,
@@ -2076,6 +2195,7 @@ export const StudioView: React.FC<StudioViewProps> = ({
               )}
               {(guides.safeLeft || guides.safeRight) && (
                 <div
+                  data-editor-only="true"
                   style={{
                     position: 'absolute',
                     top: 0,
@@ -2091,6 +2211,7 @@ export const StudioView: React.FC<StudioViewProps> = ({
               )}
               {(guides.safeTop || guides.safeBottom) && (
                 <div
+                  data-editor-only="true"
                   style={{
                     position: 'absolute',
                     left: 0,
@@ -2136,7 +2257,13 @@ export const StudioView: React.FC<StudioViewProps> = ({
                         opacity: layer.opacity ?? 1,
                         transform: `translate(calc(-50% + ${layer.x}px), calc(-50% + ${layer.y}px)) scale(${layer.scale}) rotate(${layer.rotation}deg)`,
                         padding: '8px',
-                        width: layer.type === 'text' ? 'max-content' : undefined,
+                        width:
+                          layer.type === 'text' ||
+                          layer.type === 'ornament' ||
+                          layer.type === 'shape' ||
+                          layer.type === 'icon'
+                            ? 'max-content'
+                            : undefined,
                         maxWidth:
                           layer.type === 'text' ? `${Math.max(240, artboard.width - 40)}px` : undefined,
                         cursor: layer.locked
@@ -2327,6 +2454,7 @@ export const StudioView: React.FC<StudioViewProps> = ({
                       {isSingleSelected && !isEditing && !layer.locked && (
                         <>
                           <button
+                            data-editor-only="true"
                             type="button"
                             aria-label="تغيير الحجم"
                             onMouseDown={(e) => startLayerGesture(e, layer, 'scale')}
@@ -2352,6 +2480,7 @@ export const StudioView: React.FC<StudioViewProps> = ({
                           </button>
 
                           <button
+                            data-editor-only="true"
                             type="button"
                             aria-label="تدوير"
                             onMouseDown={(e) => startLayerGesture(e, layer, 'rotate')}
@@ -2603,6 +2732,7 @@ export const StudioView: React.FC<StudioViewProps> = ({
             onTogglePreserveTemplateText={() => setPreserveTemplateText((v) => !v)}
             currentMessageText={currentMessageText}
             onOpenTemplateGallery={() => setTemplateGalleryOpen(true)}
+            onOpenAutoDesign={() => setAutoDesignOpen(true)}
             onToast={onToast}
           />
         )}
@@ -2621,6 +2751,51 @@ export const StudioView: React.FC<StudioViewProps> = ({
         preserveText={preserveTemplateText}
         onTogglePreserveText={() => setPreserveTemplateText((v) => !v)}
         currentMessageText={currentMessageText}
+      />
+
+      {/* Flagship «صمّم لي» 6-Variation Generator Modal */}
+      <AutoDesignModal
+        open={autoDesignOpen}
+        initialText={currentMessageText}
+        initialRatio={ratio}
+        onClose={() => setAutoDesignOpen(false)}
+        onEditVariation={handleEditAutoDesignVariation}
+        onSaveVariation={handleSaveAutoDesignVariation}
+        onExportVariation={handleExportAutoDesignVariation}
+      />
+
+      {/* Upgraded High-Resolution Export Modal (PNG / JPG / PDF / Transparent PNG) */}
+      <StudioExportModal
+        open={exportModalOpen}
+        onClose={() => {
+          setExportModalOpen(false);
+          setExportTemplateOverride(null);
+        }}
+        currentRatio={ratio}
+        baseName={
+          exportTemplateOverride
+            ? getPrimaryTextLayer(exportTemplateOverride.layers)?.text || exportTemplateOverride.name
+            : currentMessageText || 'رسالتي'
+        }
+        templateOverride={exportTemplateOverride}
+        getLiveCanvasTarget={() => ({
+          element: captureAreaRef.current,
+          width: artboard.width,
+          height: artboard.height,
+          fallbackBg:
+            backdropType === 'solid'
+              ? backdropValue
+              : activeTexturePreset?.baseColor || backdropBaseColor || '#F7F5EF',
+        })}
+        onSaveCreationDataUrl={(dataUrl, caption) =>
+          onSaveCreation({
+            id: `creation-${Date.now()}`,
+            dataUrl,
+            caption: caption || 'تصميمي الخاص',
+            createdAt: new Date().toISOString(),
+          })
+        }
+        onToast={onToast}
       />
 
       {/* Backgrounds Gallery Modal */}
